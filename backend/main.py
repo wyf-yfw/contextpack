@@ -356,6 +356,7 @@ async def pack_knowledge_base(
                     "tokens": r.tokens,
                     "pii_hits": r.pii_hits,
                     "error": r.error,
+                    "markdown": r.markdown,
                 }
                 for r in results
             ],

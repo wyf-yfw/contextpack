@@ -26,6 +26,7 @@ export interface PackItemResult {
   tokens: number
   pii_hits: Record<string, number>
   error?: string | null
+  markdown?: string
 }
 
 export interface ChunkMeta {

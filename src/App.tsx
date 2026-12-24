@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Archive,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -49,13 +50,46 @@ import {
   saveExportBytes,
   subscribeTauriDragDrop,
   type LicenseStatus,
+  type PackItemResult,
   type PackResponse,
   type RedactRule,
 } from '@/api'
+import {
+  clearWorkspace,
+  deleteQueueFile,
+  loadWorkspace,
+  putQueueFile,
+  putQueueFiles,
+  saveLastResult,
+  savePrefs,
+  type StoredQueueFile,
+} from '@/workspaceStore'
 
 type ViewMode = 'workspace' | 'rules'
 type ChunkOption = '0' | '4000' | '8000' | '16000' | '32000'
-type PreviewMode = 'full' | 'chunks'
+type PreviewMode = 'full' | 'files' | 'chunks'
+
+interface QueueItem {
+  id: string
+  file: File
+  selected: boolean
+  addedAt: number
+  cleaned?: PackItemResult
+}
+
+function fileToStoredQueueFile(item: QueueItem): StoredQueueFile {
+  return {
+    id: item.id,
+    name: item.file.name,
+    size: item.file.size,
+    type: item.file.type,
+    lastModified: item.file.lastModified,
+    blob: item.file,
+    selected: item.selected,
+    addedAt: item.addedAt,
+    ...(item.cleaned ? { cleaned: item.cleaned } : {}),
+  }
+}
 
 const PII_LABELS: Record<string, string> = {
   cn_mobile: '手机号',
@@ -82,6 +116,37 @@ function renderHighlightedPreview(text: string) {
   )
 }
 
+async function copyTextToClipboard(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    document.body.appendChild(ta)
+    ta.select()
+    document.execCommand('copy')
+    ta.remove()
+  }
+}
+
+async function exportTextFile(fileName: string, content: string): Promise<string | null> {
+  return saveExportBytes(
+    fileName,
+    new TextEncoder().encode(content),
+    'text/markdown;charset=utf-8',
+  )
+}
+
+function truncatePreview(text: string): string {
+  const MAX = 36000
+  if (text.length <= MAX) return text
+  return `${text.slice(0, MAX)}\n\n…（预览已截断，完整内容请直接复制或导出）`
+}
+
+function displayItemName(source: string): string {
+  return String(source || '').split(/[\\/]/).filter(Boolean).pop() || String(source || 'unknown')
+}
+
 export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -99,7 +164,10 @@ export default function App() {
   const [urlOpen, setUrlOpen] = useState(false)
   const [urlsText, setUrlsText] = useState('')
 
-  const [files, setFiles] = useState<File[]>([])
+  const [queue, setQueue] = useState<QueueItem[]>([])
+  const [activeFileId, setActiveFileId] = useState<string | null>(null)
+  const [activeUrlSource, setActiveUrlSource] = useState<string | null>(null)
+  const [hydrated, setHydrated] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const [fileError, setFileError] = useState('')
   const [result, setResult] = useState<PackResponse | null>(null)
@@ -130,7 +198,9 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null)
   const toastTimer = useRef<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const previewScrollRef = useRef<HTMLDivElement>(null)
   const dragDepthRef = useRef(0)
+  const queueRef = useRef<QueueItem[]>([])
 
   const showToast = useCallback((msg: string) => {
     setToast(msg)
@@ -181,36 +251,192 @@ export default function App() {
         .filter(Boolean),
     [urlsText],
   )
-  const totalCount = files.length + urlList.length
+  const selectedCount = useMemo(() => queue.filter((item) => item.selected).length, [queue])
+  const urlCount = urlList.length
+  const packCount = selectedCount + urlCount
+  const totalCount = queue.length + urlCount
   const dailyLimit = license.trial_daily_limit ?? license.trial_max_items ?? 3
   const remainingToday = license.trial_remaining_today ?? dailyLimit
-  const overTrialLimit = !license.active && totalCount > remainingToday
+  const overTrialLimit = !license.active && packCount > remainingToday
+  const allSelected = queue.length > 0 && selectedCount === queue.length
 
-  const itemResultMap = useMemo(() => {
-    const map = new Map<string, PackResponse['items'][number]>()
-    if (result?.items) {
-      for (const it of result.items) {
-        if (it.kind === 'file') map.set(it.source, it)
-      }
+  const urlItems = useMemo(
+    () => (result?.items || []).filter((it) => it.kind === 'url'),
+    [result],
+  )
+  const activeQueueItem = useMemo(
+    () => queue.find((item) => item.id === activeFileId) || null,
+    [queue, activeFileId],
+  )
+  const activeUrlItem = useMemo(
+    () => (activeUrlSource ? urlItems.find((it) => it.source === activeUrlSource) || null : null),
+    [urlItems, activeUrlSource],
+  )
+  const resolvedQueueItem = activeQueueItem || (!activeUrlItem ? queue[0] || null : null)
+  const resolvedUrlItem = activeUrlItem || (!resolvedQueueItem ? urlItems[0] || null : null)
+  const activeCleaned = resolvedQueueItem?.cleaned ?? null
+
+  useEffect(() => {
+    let alive = true
+    void loadWorkspace()
+      .then((ws) => {
+        if (!alive) return
+        const restored: QueueItem[] = []
+        for (const record of ws.files) {
+          if (!record || !record.id) continue
+          try {
+            const file = new File([record.blob], record.name, {
+              type: record.type,
+              lastModified: record.lastModified,
+            })
+            restored.push({
+              id: record.id,
+              file,
+              selected: record.selected !== false,
+              addedAt: typeof record.addedAt === 'number' ? record.addedAt : 0,
+              cleaned: record.cleaned,
+            })
+          } catch {
+            // skip malformed cache record
+          }
+        }
+        restored.sort((a, b) => a.addedAt - b.addedAt)
+        const current = queueRef.current
+        const existing = new Set(current.map((item) => item.id))
+        const merged = [...restored.filter((item) => !existing.has(item.id)), ...current].sort(
+          (a, b) => a.addedAt - b.addedAt,
+        )
+        if (merged.length > 0) {
+          queueRef.current = merged
+          setQueue(merged)
+        }
+        if (ws.lastResult) setResult(ws.lastResult)
+        if (ws.prefs) {
+          if (typeof ws.prefs.enablePii === 'boolean') setEnablePii(ws.prefs.enablePii)
+          const restoredChunk = String(ws.prefs.chunkTokens ?? 0)
+          if (['0', '4000', '8000', '16000', '32000'].includes(restoredChunk)) {
+            setChunkTokens(restoredChunk as ChunkOption)
+          }
+          if (typeof ws.prefs.urls === 'string') setUrlsText(ws.prefs.urls)
+          if (
+            ws.prefs.previewMode === 'full' ||
+            ws.prefs.previewMode === 'files' ||
+            ws.prefs.previewMode === 'chunks'
+          ) {
+            setPreviewMode(ws.prefs.previewMode)
+          }
+          const restoredActive =
+            ws.prefs.activeFileId && merged.some((item) => item.id === ws.prefs.activeFileId)
+              ? ws.prefs.activeFileId
+              : null
+          setActiveFileId(restoredActive)
+        }
+        setHydrated(true)
+      })
+      .catch(() => {
+        if (alive) setHydrated(true)
+      })
+    return () => {
+      alive = false
     }
-    return map
-  }, [result])
+  }, [])
+
+  useEffect(() => {
+    if (!hydrated) return
+    const timer = window.setTimeout(() => {
+      void savePrefs({
+        enablePii,
+        chunkTokens: Number(chunkTokens) || 0,
+        urls: urlsText,
+        previewMode,
+        activeFileId,
+      })
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [hydrated, enablePii, chunkTokens, urlsText, previewMode, activeFileId])
 
   const addFiles = useCallback((list: FileList | File[] | null) => {
     const incoming = list ? Array.from(list) : []
     if (incoming.length === 0) return
-    setFiles((prev) => {
-      const seen = new Set(prev.map((f) => `${f.name}::${f.size}::${f.lastModified}`))
-      const next = [...prev]
-      for (const f of incoming) {
-        const sig = `${f.name}::${f.size}::${f.lastModified}`
-        if (!seen.has(sig)) {
-          seen.add(sig)
-          next.push(f)
-        }
-      }
-      return next
+    const prev = queueRef.current
+    const seen = new Set(prev.map((item) => item.id))
+    const next = [...prev]
+    const added: QueueItem[] = []
+    const base = Date.now()
+    incoming.forEach((f, index) => {
+      const id = `${f.name}::${f.size}::${f.lastModified}`
+      if (seen.has(id)) return
+      seen.add(id)
+      const item: QueueItem = { id, file: f, selected: true, addedAt: base + index }
+      next.push(item)
+      added.push(item)
     })
+    if (added.length === 0) return
+    queueRef.current = next
+    setQueue(next)
+    void putQueueFiles(added.map(fileToStoredQueueFile))
+  }, [])
+
+  const setFileSelected = useCallback((id: string, selected: boolean) => {
+    const prev = queueRef.current
+    const target = prev.find((item) => item.id === id)
+    if (!target || target.selected === selected) return
+    const next = prev.map((item) => (item.id === id ? { ...item, selected } : item))
+    queueRef.current = next
+    setQueue(next)
+    const updated = next.find((item) => item.id === id)
+    if (updated) void putQueueFile(fileToStoredQueueFile(updated))
+  }, [])
+
+  const toggleSelectFile = useCallback(
+    (id: string) => {
+      const target = queueRef.current.find((item) => item.id === id)
+      if (!target) return
+      setFileSelected(id, !target.selected)
+    },
+    [setFileSelected],
+  )
+
+  const toggleSelectAll = useCallback(() => {
+    const prev = queueRef.current
+    if (prev.length === 0) return
+    const nextSelected = !prev.every((item) => item.selected)
+    const next = prev.map((item) =>
+      item.selected === nextSelected ? item : { ...item, selected: nextSelected },
+    )
+    queueRef.current = next
+    setQueue(next)
+    void putQueueFiles(next.map(fileToStoredQueueFile))
+  }, [])
+
+  const removeQueueItem = useCallback((id: string) => {
+    const prev = queueRef.current
+    const index = prev.findIndex((item) => item.id === id)
+    if (index < 0) return
+    const next = prev.filter((item) => item.id !== id)
+    queueRef.current = next
+    setQueue(next)
+    void deleteQueueFile(id)
+    setActiveFileId((prevActive) => {
+      if (prevActive !== id) return prevActive
+      if (next.length === 0) return null
+      return next[Math.min(index, next.length - 1)]?.id ?? next[0].id
+    })
+  }, [])
+
+  const handleClearQueue = useCallback(() => {
+    queueRef.current = []
+    setQueue([])
+    setResult(null)
+    setActiveFileId(null)
+    setActiveUrlSource(null)
+    void clearWorkspace()
+  }, [])
+
+  const handleOpenFileCard = useCallback((item: QueueItem) => {
+    setActiveFileId(item.id)
+    setActiveUrlSource(null)
+    setPreviewMode('files')
   }, [])
 
   const openFilePicker = useCallback(async () => {
@@ -274,12 +500,14 @@ export default function App() {
   }, [addFiles])
 
   const runPack = useCallback(async () => {
-    if (files.length === 0 && urlList.length === 0) {
-      showToast('请先添加至少一个文件或网页链接')
+    const selectedItems = queueRef.current.filter((item) => item.selected)
+    if (selectedItems.length === 0 && urlList.length === 0) {
+      showToast('请先勾选至少一个文件或填写网页链接')
       throw new Error('EMPTY_QUEUE')
     }
+    const targetIds = new Set(selectedItems.map((item) => item.id))
     const fd = new FormData()
-    for (const f of files) fd.append('files', f)
+    for (const item of selectedItems) fd.append('files', item.file)
     fd.append('urls', urlList.join('\n'))
     fd.append('enable_pii', String(enablePii))
     fd.append('chunk_tokens', chunkTokens)
@@ -305,11 +533,34 @@ export default function App() {
     }
     const data: PackResponse = await r.json()
     setResult(data)
+    void saveLastResult(data)
+
+    const bySource = new Map<string, PackItemResult>()
+    for (const it of data.items || []) {
+      if (it.kind === 'file' && !bySource.has(it.source)) bySource.set(it.source, it)
+    }
+    const currentQueue = queueRef.current
+    const touched: QueueItem[] = []
+    const nextQueue = currentQueue.map((item) => {
+      if (!targetIds.has(item.id)) return item
+      const match = bySource.get(item.file.name)
+      if (!match) return item
+      const updated: QueueItem = { ...item, cleaned: match }
+      touched.push(updated)
+      return updated
+    })
+    if (touched.length > 0) {
+      queueRef.current = nextQueue
+      setQueue(nextQueue)
+      void putQueueFiles(touched.map(fileToStoredQueueFile))
+    }
+
     if (data.license) setLicense(data.license)
-    setPreviewMode('full')
+    setPreviewMode((prev) => (prev === 'files' ? 'files' : 'full'))
     setChunkIndex(0)
+    setActiveUrlSource(null)
     showToast(`打包完成，共成功 ${data.summary.succeeded} 项`)
-  }, [apiBase, chunkTokens, enablePii, files, showToast, urlList])
+  }, [apiBase, chunkTokens, enablePii, showToast, urlList])
 
   const activeText = useMemo(() => {
     if (!result) return ''
@@ -320,26 +571,33 @@ export default function App() {
     return result.llms_full_txt || ''
   }, [chunkIndex, previewMode, result])
 
-  const displayPreviewText = useMemo(() => {
-    const MAX = 36000
-    if (activeText.length <= MAX) return activeText
-    return `${activeText.slice(0, MAX)}\n\n…（预览已截断，完整内容请直接复制或导出）`
-  }, [activeText])
+  const displayPreviewText = useMemo(() => truncatePreview(activeText), [activeText])
+
+  useEffect(() => {
+    if (previewScrollRef.current) previewScrollRef.current.scrollTop = 0
+  }, [previewMode, activeFileId, activeUrlSource, chunkIndex, result])
 
   const handleCopy = async () => {
     if (!activeText) return
-    try {
-      await navigator.clipboard.writeText(activeText)
-      showToast('已复制到剪贴板')
-    } catch {
-      const ta = document.createElement('textarea')
-      ta.value = activeText
-      document.body.appendChild(ta)
-      ta.select()
-      document.execCommand('copy')
-      ta.remove()
-      showToast('已复制到剪贴板')
-    }
+    await copyTextToClipboard(activeText)
+    showToast('已复制到剪贴板')
+  }
+
+  const handleCopyItem = async (item: PackItemResult | null | undefined) => {
+    const text = item?.markdown || ''
+    if (!text) return
+    await copyTextToClipboard(text)
+    showToast('已复制此文件')
+  }
+
+  const handleExportItem = async (item: PackItemResult | null | undefined) => {
+    const text = item?.markdown || ''
+    if (!text) return
+    const base = displayItemName(item?.source || 'file')
+    const stem = base.replace(/\.[^.]+$/, '') || 'file'
+    const safeStem = stem.replace(/[\\/:*?"<>|]+/g, '_')
+    const saved = await exportTextFile(`${safeStem}_clean.md`, text)
+    if (saved) showToast(`已保存 ${saved}`)
   }
 
   const handleSaveTxt = async () => {
@@ -375,6 +633,77 @@ export default function App() {
     } catch {
       showToast('导出 ZIP 失败')
     }
+  }
+
+  const renderItemResultDetail = (item: PackItemResult, title: string) => {
+    const ok = item.status === 'ok'
+    const reduction =
+      item.raw_bytes > 0 && item.clean_bytes < item.raw_bytes
+        ? ` · 瘦身 ${(((item.raw_bytes - item.clean_bytes) / item.raw_bytes) * 100).toFixed(0)}%`
+        : ''
+    const piiPills = Object.entries(item.pii_hits || {}).filter(([, v]) => Number(v || 0) > 0)
+    const canUse = ok && Boolean(item.markdown)
+    return (
+      <>
+        <div className="rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-white/75 dark:bg-white/[0.04] px-3.5 py-2.5 flex flex-wrap items-center gap-2.5">
+          <div className="min-w-0 flex-1 flex flex-col gap-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className={`size-2 rounded-full shrink-0 ${ok ? 'bg-emerald-500' : 'bg-red-500'}`}
+              />
+              <span className="text-[13px] font-semibold truncate" title={title}>
+                {title}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="font-mono text-[#7c7c85] tabular-nums">
+                {formatBytes(item.raw_bytes)} → {formatBytes(item.clean_bytes)}
+                {reduction} · {Number(item.tokens || 0).toLocaleString('en-US')} tok
+              </span>
+              {piiPills.map(([k, v]) => (
+                <span
+                  key={k}
+                  className="px-2 py-0.5 rounded-full font-mono text-[10px] tabular-nums bg-amber-500/12 text-amber-800 dark:text-amber-300 border border-amber-500/20"
+                >
+                  {PII_LABELS[k] || k.replace(/^custom:/, '自定义:')} {v}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <GlassButton size="sm" disabled={!canUse} onClick={() => void handleCopyItem(item)}>
+              <Copy className="size-3.5" />
+              <span>复制此文件</span>
+            </GlassButton>
+            <GlassButton size="sm" disabled={!canUse} onClick={() => void handleExportItem(item)}>
+              <Download className="size-3.5" />
+              <span>导出 .md</span>
+            </GlassButton>
+          </div>
+        </div>
+
+        {item.status === 'error' ? (
+          <div className="rounded-2xl border border-red-500/25 bg-red-500/[0.06] px-4 py-3">
+            <div className="text-xs font-semibold text-red-600 dark:text-red-400 mb-1">
+              该文件处理失败，未生成清洗正文
+            </div>
+            <div className="text-xs text-red-600/90 dark:text-red-400/90 break-all">
+              {item.error || '未知错误'}
+            </div>
+          </div>
+        ) : (
+          <div>
+            <div className="font-mono text-[11px] text-[#7c7c85] tabular-nums mb-2">
+              {displayItemName(item.source)} · {Number(item.tokens || 0).toLocaleString('en-US')} Token ·{' '}
+              {formatBytes(item.clean_bytes)}
+            </div>
+            <pre className="m-0 font-mono text-[12.5px] leading-[1.7] whitespace-pre-wrap break-words">
+              {renderHighlightedPreview(truncatePreview(item.markdown || ''))}
+            </pre>
+          </div>
+        )}
+      </>
+    )
   }
 
   const triggerShake = () => {
@@ -515,6 +844,7 @@ export default function App() {
     () =>
       [
         { value: 'full' as const, label: '全文' },
+        { value: 'files' as const, label: '按文件' },
         { value: 'chunks' as const, label: '分片' },
       ] as const,
     [],
@@ -722,14 +1052,14 @@ export default function App() {
                   : 'border-black/[0.08] dark:border-white/[0.08]'
               }`}
             >
-              <header className="h-[54px] px-4 flex items-center justify-between gap-2 border-b border-black/[0.07] dark:border-white/[0.07] shrink-0">
-                <div className="flex items-center gap-2">
+              <header className="min-h-[54px] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.07] dark:border-white/[0.07] shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
                   <h2 className="text-sm font-semibold">文件队列</h2>
                   <span className="px-2 py-0.5 rounded-full text-[11px] font-mono tabular-nums bg-black/[0.05] dark:bg-white/[0.08] text-[#525258] dark:text-[#a0a0a8]">
-                    {totalCount} 项
+                    已选 {selectedCount}/{queue.length}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap justify-end">
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -742,6 +1072,15 @@ export default function App() {
                       if (picked.length > 0) addFiles(picked)
                     }}
                   />
+                  {queue.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={toggleSelectAll}
+                      className="h-8 px-2.5 rounded-full text-[11px] font-medium bg-black/[0.04] dark:bg-white/[0.06] text-[#525258] dark:text-[#a0a0a8] hover:bg-black/[0.07] dark:hover:bg-white/[0.1] transition-colors"
+                    >
+                      {allSelected ? '取消全选' : '全选'}
+                    </button>
+                  )}
                   <GlassButton
                     size="sm"
                     icon={<Plus className="size-3.5" />}
@@ -750,13 +1089,10 @@ export default function App() {
                   >
                     添加文件
                   </GlassButton>
-                  {files.length > 0 && (
+                  {queue.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setFiles([])
-                        setResult(null)
-                      }}
+                      onClick={handleClearQueue}
                       className="h-8 px-2.5 rounded-full text-xs text-[#7c7c85] hover:text-[#141416] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors"
                     >
                       清空
@@ -787,7 +1123,7 @@ export default function App() {
                   <span>
                     {remainingToday <= 0
                       ? `今日免费额度（${dailyLimit} 份）已用完`
-                      : `已选 ${totalCount} 项，今日免费仅剩 ${remainingToday} 份`}
+                      : `已选 ${packCount} 项，今日免费仅剩 ${remainingToday} 份`}
                   </span>
                   <GlassButton
                     size="sm"
@@ -803,7 +1139,7 @@ export default function App() {
               )}
 
               <div className="flex-1 overflow-y-auto p-2.5 flex flex-col min-h-[200px]">
-                {files.length === 0 ? (
+                {queue.length === 0 ? (
                   <div
                     role="button"
                     tabIndex={0}
@@ -826,53 +1162,88 @@ export default function App() {
                   </div>
                 ) : (
                   <ul className="flex flex-col gap-1.5">
-                    {files.map((f, idx) => {
-                      const res = itemResultMap.get(f.name)
-                      const isOk = res?.status === 'ok'
-                      const isErr = res?.status === 'error'
-                      let meta = formatBytes(f.size)
-                      if (isOk && res) {
-                        const pct =
-                          res.raw_bytes > 0 && res.clean_bytes < res.raw_bytes
-                            ? ` · -${(((res.raw_bytes - res.clean_bytes) / res.raw_bytes) * 100).toFixed(0)}%`
-                            : ''
-                        const pii = Object.values(res.pii_hits || {}).reduce((a, b) => a + b, 0)
-                        meta = `${formatBytes(res.raw_bytes)} → ${formatBytes(res.clean_bytes)}${pct} · ${res.tokens} tok${pii > 0 ? ` · 脱敏 ${pii}` : ''}`
-                      } else if (isErr && res) {
-                        meta = res.error || '处理失败'
+                    {queue.map((item) => {
+                      const cleaned = item.cleaned
+                      const isOk = cleaned?.status === 'ok'
+                      const isErr = cleaned?.status === 'error'
+                      const isActive = previewMode === 'files' && resolvedQueueItem?.id === item.id
+                      let meta = `${formatBytes(item.file.size)} · 待清洗`
+                      if (cleaned) {
+                        if (cleaned.status === 'error') {
+                          meta = cleaned.error || '处理失败'
+                        } else {
+                          const pct =
+                            cleaned.raw_bytes > 0 && cleaned.clean_bytes < cleaned.raw_bytes
+                              ? (((cleaned.raw_bytes - cleaned.clean_bytes) / cleaned.raw_bytes) * 100).toFixed(0)
+                              : '0'
+                          meta = `${formatBytes(cleaned.raw_bytes)} → ${formatBytes(cleaned.clean_bytes)} · 瘦身 ${pct}% · ${cleaned.tokens} tok`
+                        }
                       }
                       return (
                         <li
-                          key={`${f.name}-${f.size}-${idx}`}
-                          className="group flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-black/[0.025] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06]"
+                          key={item.id}
+                          className={`group flex items-center gap-2 px-2 py-2 rounded-xl border transition-colors ${
+                            isActive
+                              ? 'ring-1 ring-[#007AFF]/60 border-[#007AFF]/50 bg-white dark:bg-white/[0.1]'
+                              : 'bg-black/[0.025] dark:bg-white/[0.04] border-black/[0.06] dark:border-white/[0.06] hover:bg-black/[0.045] dark:hover:bg-white/[0.07]'
+                          }`}
                         >
-                          <span
-                            className={`w-10 h-6.5 rounded-md shrink-0 inline-flex items-center justify-center font-mono text-[10px] font-semibold ${
-                              isOk
-                                ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
-                                : isErr
-                                  ? 'bg-red-500/12 text-red-600 dark:text-red-400'
-                                  : 'bg-black/[0.05] dark:bg-white/[0.08] text-[#525258] dark:text-[#a0a0a8]'
+                          <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={item.selected}
+                            aria-label={item.selected ? '取消勾选文件' : '勾选文件'}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              toggleSelectFile(item.id)
+                            }}
+                            className={`size-[18px] shrink-0 rounded-[6px] border inline-flex items-center justify-center transition-colors ${
+                              item.selected
+                                ? 'bg-[#007AFF] border-[#007AFF] text-white'
+                                : 'border-black/20 dark:border-white/25 text-transparent hover:border-[#007AFF]/60 bg-white/60 dark:bg-white/[0.04]'
                             }`}
                           >
-                            {getExt(f.name)}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="text-[13px] font-medium truncate" title={f.name}>
-                              {f.name}
-                            </div>
-                            <div
-                              className={`text-[11px] truncate tabular-nums ${
-                                isErr ? 'text-red-600 dark:text-red-400' : 'font-mono text-[#7c7c85]'
+                            <Check className="size-3 stroke-[2.5]" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenFileCard(item)}
+                            className="min-w-0 flex-1 flex items-center gap-2.5 text-left rounded-lg outline-none cursor-pointer"
+                          >
+                            <span
+                              className={`w-10 h-6.5 rounded-md shrink-0 inline-flex items-center justify-center font-mono text-[10px] font-semibold ${
+                                isOk
+                                  ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                                  : isErr
+                                    ? 'bg-red-500/12 text-red-600 dark:text-red-400'
+                                    : 'bg-black/[0.05] dark:bg-white/[0.08] text-[#525258] dark:text-[#a0a0a8]'
                               }`}
                             >
-                              {meta}
-                            </div>
-                          </div>
+                              {getExt(item.file.name)}
+                            </span>
+                            <span className="min-w-0 flex-1 block">
+                              <span
+                                className="block text-[13px] font-medium truncate"
+                                title={item.file.name}
+                              >
+                                {item.file.name}
+                              </span>
+                              <span
+                                className={`block text-[11px] truncate tabular-nums ${
+                                  isErr ? 'text-red-600 dark:text-red-400' : 'font-mono text-[#7c7c85]'
+                                }`}
+                              >
+                                {meta}
+                              </span>
+                            </span>
+                          </button>
                           <button
                             type="button"
                             aria-label="移除文件"
-                            onClick={() => setFiles((prev) => prev.filter((_, i) => i !== idx))}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              removeQueueItem(item.id)
+                            }}
                             className="size-6 rounded-full inline-flex items-center justify-center text-[#7c7c85] opacity-60 group-hover:opacity-100 hover:bg-black/[0.07] dark:hover:bg-white/[0.1] hover:text-red-600 transition-colors"
                           >
                             <X className="size-3.5" />
@@ -931,7 +1302,7 @@ export default function App() {
                   </div>
                 )}
 
-                {result && (
+                {(result || queue.length > 0) && (
                   <div className="flex items-center gap-2">
                     <GlassTabs
                       aria-label="预览模式"
@@ -940,7 +1311,7 @@ export default function App() {
                       value={previewMode}
                       onValueChange={(v) => setPreviewMode(v as PreviewMode)}
                     />
-                    {previewMode === 'chunks' && result.chunks.length > 0 && (
+                    {result && previewMode === 'chunks' && result.chunks.length > 0 && (
                       <div className="inline-flex items-center gap-1">
                         <GlassButton
                           size="sm"
@@ -981,8 +1352,119 @@ export default function App() {
               )}
 
               {/* 全高滚动预览正文 */}
-              <div className="relative z-10 flex-1 overflow-y-auto px-6 py-5 pb-28">
-                {!result ? (
+              <div ref={previewScrollRef} className="relative z-10 flex-1 overflow-y-auto px-6 py-5 pb-28">
+                {previewMode === 'files' && (queue.length > 0 || urlItems.length > 0) ? (
+                  <div className="max-w-[840px] flex flex-col gap-3">
+                    <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-1">
+                      {queue.map((item) => {
+                        const cleaned = item.cleaned
+                        const isOk = cleaned?.status === 'ok'
+                        const isErr = cleaned?.status === 'error'
+                        const active = resolvedQueueItem?.id === item.id
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setActiveFileId(item.id)
+                              setActiveUrlSource(null)
+                              setPreviewMode('files')
+                            }}
+                            className={`h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-xs border transition-colors shrink-0 ${
+                              active
+                                ? 'bg-white dark:bg-white/[0.1] border-[#007AFF]/50 ring-1 ring-[#007AFF]/50'
+                                : 'bg-black/[0.03] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.07] hover:bg-black/[0.06] dark:hover:bg-white/[0.09]'
+                            }`}
+                            title={item.file.name}
+                          >
+                            <span
+                              className={`size-1.5 rounded-full shrink-0 ${
+                                isOk
+                                  ? 'bg-emerald-500'
+                                  : isErr
+                                    ? 'bg-red-500'
+                                    : 'bg-black/25 dark:bg-white/30'
+                              }`}
+                            />
+                            <span className="max-w-[190px] truncate font-medium">
+                              {item.file.name}
+                            </span>
+                            <span className="font-mono text-[10px] text-[#7c7c85] tabular-nums">
+                              {cleaned
+                                ? cleaned.status === 'ok'
+                                  ? `${cleaned.tokens} tok`
+                                  : '失败'
+                                : '待清洗'}
+                            </span>
+                          </button>
+                        )
+                      })}
+                      {urlItems.map((it, idx) => {
+                        const active = resolvedUrlItem === it
+                        const isOk = it.status === 'ok'
+                        return (
+                          <button
+                            key={`${it.source}-${idx}`}
+                            type="button"
+                            onClick={() => {
+                              setActiveUrlSource(it.source)
+                              setActiveFileId(null)
+                              setPreviewMode('files')
+                            }}
+                            className={`h-8 px-2.5 rounded-full inline-flex items-center gap-1.5 text-xs border transition-colors shrink-0 ${
+                              active
+                                ? 'bg-white dark:bg-white/[0.1] border-[#007AFF]/50 ring-1 ring-[#007AFF]/50'
+                                : 'bg-black/[0.03] dark:bg-white/[0.05] border-black/[0.06] dark:border-white/[0.07] hover:bg-black/[0.06] dark:hover:bg-white/[0.09]'
+                            }`}
+                            title={it.source}
+                          >
+                            <span
+                              className={`size-1.5 rounded-full shrink-0 ${
+                                isOk ? 'bg-emerald-500' : 'bg-red-500'
+                              }`}
+                            />
+                            <span className="max-w-[190px] truncate font-medium">
+                              {displayItemName(it.source)}
+                            </span>
+                            <span className="font-mono text-[10px] text-[#7c7c85] tabular-nums">
+                              {it.tokens} tok
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+
+                    {resolvedQueueItem ? (
+                      activeCleaned ? (
+                        renderItemResultDetail(activeCleaned, resolvedQueueItem.file.name)
+                      ) : (
+                        <div className="rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-white/75 dark:bg-white/[0.04] px-4 py-7 flex flex-col items-center text-center gap-2.5">
+                          <span className="size-10 rounded-full inline-flex items-center justify-center bg-black/[0.04] dark:bg-white/[0.07] border border-black/[0.07] dark:border-white/[0.09] text-[#525258] dark:text-[#a0a0a8]">
+                            <FileText className="size-4" />
+                          </span>
+                          <div className="text-sm font-semibold break-all">
+                            {resolvedQueueItem.file.name}
+                          </div>
+                          <div className="text-xs text-[#7c7c85] max-w-[360px] leading-relaxed">
+                            该文件尚未清洗 — 勾选后点击底部「开始清洗打包」即可生成独立清洗预览
+                          </div>
+                          {!resolvedQueueItem.selected && (
+                            <GlassButton
+                              size="sm"
+                              material="tinted"
+                              className="bg-[#007AFF] text-white"
+                              onClick={() => setFileSelected(resolvedQueueItem.id, true)}
+                            >
+                              勾选此文件
+                            </GlassButton>
+                          )}
+                        </div>
+                      )
+                    ) : resolvedUrlItem ? (
+                      renderItemResultDetail(resolvedUrlItem, resolvedUrlItem.source)
+                    ) : null}
+                  </div>
+                ) : !result ? (
                   <div className="h-full min-h-[240px] flex flex-col items-center justify-center text-center gap-2.5">
                     <span className="size-12 rounded-full inline-flex items-center justify-center bg-white/80 dark:bg-white/[0.07] border border-black/[0.08] dark:border-white/[0.1] text-[#525258] dark:text-[#a0a0a8]">
                       <FileText className="size-5" />
@@ -992,6 +1474,8 @@ export default function App() {
                       在左侧队列添加文件后，点击底部液态玻璃按钮开始打包。
                     </div>
                   </div>
+                ) : previewMode === 'files' ? (
+                  <div className="text-sm text-[#7c7c85] py-8 text-center">本次没有已处理的文件或网页</div>
                 ) : (
                   <div className="max-w-[840px]">
                     <div className="font-mono text-[11px] text-[#7c7c85] tabular-nums mb-3">
@@ -1019,9 +1503,10 @@ export default function App() {
                     successLabel="打包完成"
                     errorLabel="请重试"
                     resetAfter={1800}
+                    disabled={packCount === 0}
                     onAction={runPack}
                   >
-                    {totalCount > 0 ? `开始清洗打包 (${totalCount})` : '开始清洗打包'}
+                    {packCount > 0 ? `开始清洗打包 (${packCount})` : '开始清洗打包'}
                   </GlassActionButton>
 
                   {/* 官方 GlassButtonGroup：复制 / 存为 .txt / 导出 ZIP 共享同一块 WebGL2 液态玻璃 */}
