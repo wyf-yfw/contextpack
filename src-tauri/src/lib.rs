@@ -240,7 +240,7 @@ fn shutdown_sidecar(app: &AppHandle) {
 
 /// 读取 Sidecar 就绪后的 API base；未就绪时返回 `SIDECAR_STARTING` 供前端重试。
 #[tauri::command]
-pub fn get_api_base(state: State<'_, SidecarState>) -> Result<String, String> {
+fn get_api_base(state: State<'_, SidecarState>) -> Result<String, String> {
     state.api_base().ok_or_else(|| NOT_READY_ERROR.to_string())
 }
 
@@ -285,7 +285,7 @@ fn resolve_save_path(path: FilePath) -> Result<PathBuf, String> {
 ///
 /// `base64_content` 支持原始 base64 或 `data:*;base64,...` 形式。
 #[tauri::command]
-pub async fn save_export_file(
+async fn save_export_file(
     app: AppHandle,
     default_name: String,
     base64_content: String,
