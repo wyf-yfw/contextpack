@@ -1,0 +1,1035 @@
+/* ==========================================================================
+   ContextPack · Pure Monochrome Liquid Glass (Ref: liquidglass.onemorethink.dev)
+   零彩色背景雾、零渐变字、零彩色外发光 —— 100% 中性石墨底 + 纯正无色相液态玻璃控件
+   ========================================================================== */
+
+:root {
+  --font-sans: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 纯净无色相中性灰阶（Light，严格对标 liquidglass.onemorethink.dev） */
+  --bg-page: #ececef;
+  --bg-sidebar: rgba(246, 246, 248, 0.78);
+  --bg-queue: rgba(252, 252, 253, 0.84);
+  --bg-canvas: #f4f4f6;
+  --grid-line: rgba(0, 0, 0, 0.055);
+
+  --text-primary: #141416;
+  --text-secondary: #525258;
+  --text-muted: #7c7c85;
+
+  /* 全屏唯一主强调色：纯正 Apple 蓝（零渐变、零彩色发光阴影） */
+  --accent: #007aff;
+  --accent-hover: #006be0;
+  --ok: #16a34a;
+  --ok-bg: rgba(22, 163, 74, 0.1);
+  --amber: #b45309;
+  --amber-dot: #d97706;
+  --amber-bg: rgba(217, 119, 6, 0.1);
+  --danger: #dc2626;
+  --danger-bg: rgba(220, 38, 38, 0.09);
+
+  /* 纯正无色相液态玻璃参数（亮色） */
+  --hairline: rgba(0, 0, 0, 0.08);
+  --hairline-strong: rgba(0, 0, 0, 0.12);
+  --glass-bg: rgba(255, 255, 255, 0.68);
+  --glass-bg-strong: rgba(255, 255, 255, 0.84);
+  --glass-bg-hover: rgba(255, 255, 255, 0.92);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.5);
+  --glass-dock-bg: rgba(255, 255, 255, 0.74);
+  --glass-dialog-bg: rgba(255, 255, 255, 0.86);
+  --glass-lens-bg: rgba(255, 255, 255, 0.92);
+  --glass-track-bg: rgba(0, 0, 0, 0.055);
+  --glass-quiet-bg: rgba(0, 0, 0, 0.055);
+  --glass-quiet-hover: rgba(0, 0, 0, 0.095);
+
+  --rim-top: rgba(255, 255, 255, 0.96);
+  --rim-side: rgba(255, 255, 255, 0.62);
+  --rim-bottom: rgba(255, 255, 255, 0.35);
+  --spec-spot: rgba(255, 255, 255, 0.55);
+
+  --shadow-panel:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 12px 30px -8px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 var(--rim-top);
+
+  --shadow-control:
+    0 2px 6px rgba(0, 0, 0, 0.05),
+    0 8px 20px -6px rgba(0, 0, 0, 0.08),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+
+  --shadow-lens:
+    0 1px 3px rgba(0, 0, 0, 0.08),
+    0 4px 12px -2px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+
+  --shadow-dock:
+    0 18px 42px -8px rgba(0, 0, 0, 0.13),
+    0 4px 12px -2px rgba(0, 0, 0, 0.06),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 1px 0 0 rgba(255, 255, 255, 0.6),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+
+  --shadow-dialog:
+    0 28px 64px -10px rgba(0, 0, 0, 0.18),
+    0 6px 18px -4px rgba(0, 0, 0, 0.08),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+
+  --pii-chip-bg: rgba(217, 119, 6, 0.11);
+  --pii-chip-fg: #92400e;
+  --pii-chip-border: rgba(217, 119, 6, 0.24);
+}
+
+[data-theme="dark"] {
+  /* 纯净无色相炭黑灰阶（Dark，严格对标 liquidglass.onemorethink.dev 默认暗色） */
+  --bg-page: #0c0c0e;
+  --bg-sidebar: rgba(20, 20, 23, 0.84);
+  --bg-queue: rgba(24, 24, 27, 0.84);
+  --bg-canvas: #121215;
+  --grid-line: rgba(255, 255, 255, 0.055);
+
+  --text-primary: #f2f2f5;
+  --text-secondary: #a0a0a8;
+  --text-muted: #70707a;
+
+  --accent: #0a84ff;
+  --accent-hover: #2993ff;
+  --ok: #34d399;
+  --ok-bg: rgba(52, 211, 153, 0.14);
+  --amber: #fbbf24;
+  --amber-dot: #f59e0b;
+  --amber-bg: rgba(245, 158, 11, 0.14);
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.14);
+
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.14);
+  --glass-bg: rgba(28, 28, 32, 0.72);
+  --glass-bg-strong: rgba(38, 38, 43, 0.82);
+  --glass-bg-hover: rgba(48, 48, 54, 0.9);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.045);
+  --glass-dock-bg: rgba(30, 30, 34, 0.78);
+  --glass-dialog-bg: rgba(26, 26, 30, 0.88);
+  --glass-lens-bg: rgba(255, 255, 255, 0.14);
+  --glass-track-bg: rgba(255, 255, 255, 0.065);
+  --glass-quiet-bg: rgba(255, 255, 255, 0.075);
+  --glass-quiet-hover: rgba(255, 255, 255, 0.13);
+
+  --rim-top: rgba(255, 255, 255, 0.24);
+  --rim-side: rgba(255, 255, 255, 0.12);
+  --rim-bottom: rgba(255, 255, 255, 0.06);
+  --spec-spot: rgba(255, 255, 255, 0.09);
+
+  --shadow-panel:
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 16px 36px -8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 var(--rim-top);
+
+  --shadow-control:
+    0 4px 14px -4px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+
+  --shadow-lens:
+    0 2px 10px -2px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+
+  --shadow-dock:
+    0 22px 52px -8px rgba(0, 0, 0, 0.65),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.26),
+    inset 1px 0 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+
+  --shadow-dialog:
+    0 30px 70px -10px rgba(0, 0, 0, 0.72),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+
+  --pii-chip-bg: rgba(251, 191, 36, 0.14);
+  --pii-chip-fg: #fcd34d;
+  --pii-chip-border: rgba(251, 191, 36, 0.24);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  background: var(--bg-page);
+  line-break: strict;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button, input, textarea { font-family: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+.lg-svg-defs { position: fixed; width: 0; height: 0; pointer-events: none; }
+
+/* ==========================================================================
+   纯粹无色相底布（彻底移除所有彩色渐变雾/晕球！）
+   ========================================================================== */
+.lg-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--bg-page);
+}
+.lg-backdrop-mesh { display: none; }
+.lg-backdrop-grid { display: none; }
+
+/* ==========================================================================
+   核心玻璃材质层（用于所有真正的 Liquid Glass 控件与浮层）
+   ========================================================================== */
+.lg-surface {
+  position: relative;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-panel);
+}
+
+/* 仅对真正悬浮的液态玻璃控件/浮层启用 1.5px 角度折光倒角边（杜绝滚动条漏角） */
+.lg-dock::before,
+.lg-dialog::before,
+.lg-circle-lens::before,
+.license-pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.25px;
+  background: linear-gradient(
+    135deg,
+    var(--rim-top) 0%,
+    rgba(255, 255, 255, 0.14) 38%,
+    rgba(255, 255, 255, 0.02) 66%,
+    var(--rim-bottom) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.lg-panel {
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   Liquid Glass 按钮家族（纯正无色相玻璃 + 唯一纯蓝主操作，无彩色外发光）
+   ========================================================================== */
+.lg-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  overflow: hidden;
+  transition:
+    background-color 150ms var(--ease),
+    border-color 150ms var(--ease),
+    color 150ms var(--ease),
+    transform 140ms var(--ease),
+    box-shadow 160ms var(--ease),
+    opacity 150ms var(--ease);
+}
+.lg-btn:active:not(:disabled) { transform: scale(0.975); }
+.lg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.lg-btn:focus-visible,
+.lg-seg-item:focus-visible,
+.lg-switch:focus-visible,
+.lg-input:focus-visible,
+.lg-textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Clear 透明液态玻璃按钮 */
+.lg-btn-clear {
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border-color: var(--hairline);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-control);
+}
+.lg-btn-clear::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, transparent 50%);
+  pointer-events: none;
+}
+[data-theme="dark"] .lg-btn-clear::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, transparent 50%);
+}
+.lg-btn-clear:hover:not(:disabled) { background: var(--glass-bg-hover); }
+
+/* Tinted Apple 蓝液态玻璃主按钮（克制中性投影，绝无蓝色荧光雾！） */
+.lg-btn-tinted {
+  background: var(--accent);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.14),
+    inset 0 1.25px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16);
+}
+.lg-btn-tinted::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, transparent 52%);
+  pointer-events: none;
+}
+.lg-btn-tinted:hover:not(:disabled) { background: var(--accent-hover); }
+
+/* Quiet 柔和玻璃按钮（复刻 Dialog Cancel 按钮） */
+.lg-btn-quiet {
+  background: var(--glass-quiet-bg);
+  border-color: transparent;
+  color: var(--text-primary);
+}
+.lg-btn-quiet:hover:not(:disabled) { background: var(--glass-quiet-hover); }
+
+.lg-btn-ghost { background: transparent; color: var(--text-secondary); }
+.lg-btn-ghost:hover:not(:disabled) { background: var(--glass-quiet-bg); color: var(--text-primary); }
+
+.lg-btn-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.lg-btn-danger:hover:not(:disabled) { background: rgba(220, 38, 38, 0.16); }
+
+.lg-btn-sm { height: 30px; padding: 0 12px; font-size: 12px; }
+.lg-btn-xs { height: 26px; padding: 0 10px; font-size: 12px; }
+.lg-btn-dock { height: 38px; padding: 0 16px; font-size: 13px; }
+.lg-btn-dialog { height: 48px; flex: 1; font-size: 14px; font-weight: 500; }
+.lg-btn-icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: var(--glass-bg-strong);
+  border-color: var(--hairline);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-control);
+}
+.lg-btn-icon:hover:not(:disabled) { background: var(--glass-bg-hover); color: var(--text-primary); }
+.lg-btn-icon.lg-btn-xs { width: 26px; height: 26px; }
+
+.icon-moon { display: none; }
+[data-theme="dark"] .icon-sun { display: none; }
+[data-theme="dark"] .icon-moon { display: block; }
+
+/* ==========================================================================
+   GlassTabs（Travel 滑动液态玻璃透镜分段控件）
+   ========================================================================== */
+.lg-segmented {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9999px;
+  background: var(--glass-track-bg);
+  border: 1px solid var(--hairline);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.lg-segmented-compact { padding: 3px; }
+
+.lg-lens {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  border-radius: 9999px;
+  background: var(--glass-lens-bg);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: var(--shadow-lens);
+  pointer-events: none;
+  transition: transform 220ms var(--ease), width 220ms var(--ease);
+  z-index: 0;
+}
+
+.lg-seg-item {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition: color 160ms var(--ease);
+}
+.lg-segmented-compact .lg-seg-item { height: 26px; padding: 0 6px; font-size: 12px; }
+.lg-seg-item.is-active { color: var(--text-primary); }
+
+.mono-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   GlassSwitch（按压膨胀为透光玻璃水滴透镜）
+   ========================================================================== */
+.lg-switch {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 9999px;
+  border: 1px solid var(--hairline);
+  background: var(--glass-track-bg);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
+  transition: background-color 180ms var(--ease), border-color 180ms var(--ease);
+}
+.lg-switch.is-on {
+  background: var(--accent);
+  border-color: transparent;
+}
+.lg-switch-thumb {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  transform: translateX(0);
+  transition:
+    transform 200ms var(--ease),
+    width 140ms var(--ease),
+    background-color 140ms var(--ease),
+    box-shadow 140ms var(--ease);
+}
+.lg-switch.is-on .lg-switch-thumb { transform: translateX(20px); }
+.lg-switch:active .lg-switch-thumb {
+  width: 24px;
+  background: rgba(255, 255, 255, 0.48);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.lg-switch.is-on:active .lg-switch-thumb { transform: translateX(14px); }
+
+/* ==========================================================================
+   GlassInput & GlassTextarea
+   ========================================================================== */
+.lg-input-wrap { position: relative; display: flex; align-items: center; flex: 1; }
+.lg-input,
+.lg-textarea {
+  width: 100%;
+  background: var(--glass-quiet-bg);
+  border: 1px solid var(--hairline);
+  color: var(--text-primary);
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+}
+.lg-input { height: 36px; padding: 0 12px; border-radius: 10px; font-size: 13px; }
+.lg-input-pill {
+  height: 46px;
+  padding: 0 42px 0 18px;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.lg-textarea {
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 80px;
+}
+.lg-input:focus, .lg-textarea:focus {
+  background: var(--glass-bg-strong);
+  border-color: var(--accent);
+}
+.lg-input::placeholder, .lg-textarea::placeholder { color: var(--text-muted); }
+
+.lg-input-clear {
+  position: absolute;
+  right: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 0;
+  background: var(--glass-quiet-hover);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.lg-input-clear:hover { color: var(--text-primary); }
+
+.lg-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  background: var(--glass-quiet-bg);
+}
+
+/* ==========================================================================
+   全视口桌面三栏布局（克制中性壳 + 预览区居中 40px 精细微网格供玻璃折射）
+   ========================================================================== */
+.mobile-glass-bar { display: none; }
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 10px;
+  width: 100vw;
+  height: 100vh;
+  padding: 10px;
+}
+
+/* 左栏：干净中性侧栏 */
+.sidebar {
+  width: 256px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  gap: 14px;
+  background: var(--bg-sidebar);
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.brand-lockup { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lg-icon-lens {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-primary);
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-control);
+}
+.brand-text { display: flex; flex-direction: column; min-width: 0; }
+.brand-name { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+.brand-meta { font-size: 11px; color: var(--text-muted); line-height: 1.3; }
+
+.sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* 去掉套娃白框，用安静的 1px hairline 分隔参数组 */
+.param-block {
+  padding: 14px 2px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.param-block:first-child { border-top: 0; padding-top: 4px; }
+.param-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.param-head { display: flex; align-items: center; justify-content: space-between; }
+.param-label-group { display: flex; flex-direction: column; gap: 2px; }
+.param-title { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+.param-desc, .param-note { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+.param-mono { font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+
+.url-collapse-btn {
+  width: 100%;
+  justify-content: space-between;
+  padding: 0 12px;
+  height: 34px;
+  border-radius: 10px;
+}
+.url-btn-left, .url-btn-right { display: inline-flex; align-items: center; gap: 6px; }
+.url-collapse-btn .chevron { transition: transform 180ms var(--ease); }
+.url-collapse-btn[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+.url-panel { display: flex; flex-direction: column; gap: 8px; }
+
+/* 侧栏底部授权胶囊（纯正液态玻璃卡） */
+.sidebar-footer { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--hairline); }
+.license-pill {
+  width: 100%;
+  padding: 12px;
+  border-radius: 16px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--glass-bg-strong);
+  box-shadow: var(--shadow-control);
+  transition: background-color 150ms var(--ease), transform 140ms var(--ease);
+}
+.license-pill:hover { background: var(--glass-bg-hover); }
+.license-pill:active { transform: scale(0.985); }
+.license-pill-top { display: flex; align-items: center; gap: 8px; }
+.status-dot { width: 7px; height: 7px; border-radius: 9999px; background: var(--amber-dot); flex-shrink: 0; }
+.status-dot.is-active { background: var(--ok); }
+.license-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.license-cta { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--accent); }
+.license-sub { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+
+/* ==========================================================================
+   中栏队列 + 右栏预览检查器（右栏带 40px 径向微网格，让液态玻璃真实透光折射）
+   ========================================================================== */
+.main-area { flex: 1; min-width: 0; display: flex; gap: 10px; }
+
+.queue-island {
+  width: 344px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-queue);
+  transition: border-color 160ms var(--ease);
+}
+.queue-island.is-dragover { border-color: var(--accent); }
+
+.inspector-island {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: var(--bg-canvas);
+}
+
+/* 复刻 liquidglass.onemorethink.dev 的 40px 径向渐隐微网格，落在预览画布底层供悬浮玻璃折射 */
+.inspector-island::after {
+  content: "";
+  position: absolute;
+  inset: 54px 0 0 0;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 40px 40px;
+  -webkit-mask-image: radial-gradient(ellipse 74% 72% at 50% 56%, #000 32%, transparent 95%);
+  mask-image: radial-gradient(ellipse 74% 72% at 50% 56%, #000 32%, transparent 95%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.island-header {
+  position: relative;
+  z-index: 4;
+  min-height: 54px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  flex-shrink: 0;
+}
+.island-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.island-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
+.island-actions { display: flex; align-items: center; gap: 6px; }
+
+.trial-banner {
+  margin: 10px 12px 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--amber-bg);
+  border: 1px solid rgba(217, 119, 6, 0.22);
+  font-size: 12px;
+  color: var(--amber);
+}
+
+.queue-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; }
+
+.queue-empty,
+.preview-empty,
+.rules-empty {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 28px 20px;
+  cursor: pointer;
+}
+.preview-empty, .rules-empty { cursor: default; }
+
+.lg-circle-lens {
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  background: var(--glass-bg-strong);
+  box-shadow: var(--shadow-control);
+}
+
+.empty-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.empty-formats, .empty-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  max-width: 340px;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+.empty-formats { font-family: var(--font-mono); font-size: 11px; white-space: nowrap; }
+
+.file-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--hairline);
+  transition: background-color 140ms var(--ease);
+}
+.file-row:hover { background: var(--glass-bg-hover); }
+
+.file-ext {
+  width: 40px;
+  height: 26px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--glass-quiet-bg);
+}
+.file-ext.is-ok { color: var(--ok); background: var(--ok-bg); }
+.file-ext.is-err { color: var(--danger); background: var(--danger-bg); }
+
+.file-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.file-name { font-size: 13px; font-weight: 500; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-meta { font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-meta.is-err { color: var(--danger); font-family: var(--font-sans); }
+
+.file-remove {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  opacity: 0.6;
+  transition: background-color 140ms var(--ease), color 140ms var(--ease), opacity 140ms var(--ease);
+}
+.file-row:hover .file-remove { opacity: 1; }
+.file-remove:hover { background: var(--glass-quiet-hover); color: var(--danger); }
+
+/* 右栏指标与预览 */
+.inspector-header { flex-wrap: wrap; gap: 10px; }
+.metrics-strip { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+.metrics-values { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.metric-chip { display: flex; align-items: baseline; gap: 6px; }
+.metric-k { font-size: 12px; color: var(--text-muted); }
+.metric-v { font-family: var(--font-mono); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.metric-v.accent { color: var(--accent); }
+.metric-v.amber { color: var(--amber); }
+.metric-sub { font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.metric-sep { width: 1px; height: 14px; background: var(--hairline); }
+
+.preview-controls { display: flex; align-items: center; gap: 8px; }
+.chunk-pager { display: inline-flex; align-items: center; gap: 6px; }
+.pager-text { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-secondary); min-width: 44px; text-align: center; }
+
+.pii-tags-bar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--glass-bg-subtle);
+  flex-shrink: 0;
+}
+.pii-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  background: var(--pii-chip-bg);
+  color: var(--pii-chip-fg);
+  border: 1px solid var(--pii-chip-border);
+}
+
+.preview-scroll {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px 96px;
+  display: flex;
+  flex-direction: column;
+}
+.preview-content-wrap { max-width: 840px; width: 100%; }
+.preview-meta-line { font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-muted); margin-bottom: 12px; }
+.preview-code {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.68;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.pii-mark {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--pii-chip-bg);
+  color: var(--pii-chip-fg);
+  border: 1px solid var(--pii-chip-border);
+  font-weight: 500;
+}
+
+/* 底部悬浮液态玻璃操作岛（彻底修掉 overflow 滚动条漏白角！） */
+.floating-dock-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 20px;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+  z-index: 15;
+}
+.lg-dock {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 9999px;
+  background: var(--glass-dock-bg);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-dock);
+  overflow: visible;
+}
+.dock-export-group { display: inline-flex; align-items: center; gap: 6px; }
+.dock-divider { width: 1px; height: 20px; background: var(--hairline); margin: 0 2px; }
+
+.btn-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  animation: lg-spin 700ms linear infinite;
+}
+@keyframes lg-spin { to { transform: rotate(360deg); } }
+
+/* 脱敏词库 */
+.rules-island { flex: 1; display: flex; flex-direction: column; background: var(--bg-queue); }
+.rules-toolbar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--hairline); flex-wrap: wrap; }
+.regex-toggle { gap: 6px; padding: 0 12px; height: 36px; border-radius: 10px; }
+.regex-toggle input { margin: 0; accent-color: var(--accent); }
+.rules-body { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; }
+.rules-list { display: flex; flex-direction: column; gap: 8px; }
+.rule-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--hairline);
+}
+.rule-term { font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--text-primary); min-width: 140px; word-break: break-all; }
+.rule-arrow { color: var(--text-muted); font-family: var(--font-mono); }
+.rule-repl {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--amber);
+  background: var(--pii-chip-bg);
+  border: 1px solid var(--pii-chip-border);
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+.rule-spacer { flex: 1; }
+
+/* ==========================================================================
+   38px 同心圆角液态玻璃弹窗（1:1 复刻 liquidglass.onemorethink.dev Dialog）
+   ========================================================================== */
+.lg-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.lg-dialog {
+  width: 408px;
+  max-width: 100%;
+  border-radius: 38px;
+  padding: 24px 22px 14px;
+  background: var(--glass-dialog-bg);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-dialog);
+  animation: lg-dialog-in 220ms var(--ease);
+}
+@keyframes lg-dialog-in {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.dialog-body { padding: 0 2px 18px; }
+.dialog-title { margin: 0 0 6px; font-size: 19px; font-weight: 600; letter-spacing: -0.015em; color: var(--text-primary); }
+.dialog-desc { margin: 0 0 18px; font-size: 13px; line-height: 1.55; color: var(--text-secondary); }
+.dialog-form { display: flex; flex-direction: column; gap: 8px; }
+.dialog-form.is-shake { animation: lg-shake 260ms var(--ease); }
+@keyframes lg-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  55% { transform: translateX(5px); }
+  80% { transform: translateX(-2px); }
+}
+.dialog-error { margin: 0; padding: 0 6px; font-size: 12px; color: var(--danger); }
+
+.dialog-active-info {
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--glass-quiet-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.info-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+.info-k { color: var(--text-muted); }
+.info-v { color: var(--text-primary); font-weight: 500; }
+.info-v.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.info-v.ok { color: var(--ok); }
+.dialog-actions { display: flex; gap: 10px; }
+
+.lg-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 50;
+  padding: 10px 16px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: var(--glass-dialog-bg);
+  box-shadow: var(--shadow-dock);
+  animation: lg-dialog-in 180ms var(--ease);
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 9999px; }
+
+/* ==========================================================================
+   手机 / 平板自适应（< 960px）
+   ========================================================================== */
+@media (max-width: 960px) {
+  html, body { overflow: auto; height: auto; min-height: 100%; }
+  .mobile-glass-bar {
+    position: sticky;
+    top: 10px;
+    z-index: 25;
+    margin: 10px 10px 0;
+    padding: 8px 10px 8px 12px;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--glass-dock-bg);
+    box-shadow: var(--shadow-dock);
+  }
+  .mobile-bar-actions { display: flex; align-items: center; gap: 8px; }
+  .app-shell { flex-direction: column; height: auto; min-height: calc(100vh - 64px); padding: 10px 10px 92px; }
+  .sidebar { width: 100%; padding: 12px; }
+  .sidebar-header, .sidebar-footer { display: none; }
+  .sidebar-scroll { overflow: visible; }
+  .main-area { flex-direction: column; }
+  .queue-island { width: 100%; min-height: 200px; }
+  .inspector-island { min-height: 320px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .preview-scroll { padding: 16px 16px 32px; }
+  .floating-dock-wrap { position: fixed; bottom: 14px; }
+  .lg-dock { flex-wrap: nowrap; }
+  .lg-toast { bottom: 76px; right: 12px; left: 12px; text-align: center; }
+}

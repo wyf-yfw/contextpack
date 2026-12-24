@@ -243,5 +243,17 @@ def main(argv: Optional[List[str]] = None) -> int:
     return 0
 
 
+def _configure_stdio() -> None:
+    """在 Windows（默认 cp1252）等非 UTF-8 终端下安全启用 UTF-8 输出。"""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
 if __name__ == "__main__":
+    _configure_stdio()
     raise SystemExit(main())

@@ -1,2765 +1,410 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-Hans" data-theme="light">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="color-scheme" content="light dark" />
-<title>ContextPack · 本地 AI 知识库清洗打包器</title>
-<script>
-(function () {
-  try {
-    var saved = localStorage.getItem('cp-theme');
-    if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-  } catch (err) {}
-})();
-</script>
-<style>
-/* ============================================================
-   ContextPack · Liquid Glass UI (100% offline, zero libraries)
-   ============================================================ */
-*, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
-[hidden] { display: none !important; }
-html { scroll-behavior: smooth; }
-
-:root {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  --bg: #F2F3F7;
-  --text: #14171F;
-  --text-2: #596172;
-  --text-3: #8C94A6;
-
-  --blue: #007AFF;
-  --blue-hi: #3291FF;
-  --blue-ink: #0066D6;
-  --blue-soft: rgba(0, 122, 255, 0.10);
-  --blue-line: rgba(0, 122, 255, 0.22);
-
-  --orange: #FF9500;
-  --orange-ink: #B25E00;
-  --orange-soft: rgba(255, 149, 0, 0.12);
-  --orange-line: rgba(255, 149, 0, 0.28);
-
-  --red: #FF3B30;
-  --red-ink: #D92B21;
-  --red-soft: rgba(255, 59, 48, 0.10);
-  --red-line: rgba(255, 59, 48, 0.24);
-
-  --green: #34C759;
-  --green-ink: #1C8A3A;
-  --green-soft: rgba(52, 199, 89, 0.12);
-  --green-line: rgba(52, 199, 89, 0.30);
-
-  --purple: #8B5CF6;
-  --mint: #10B981;
-
-  --glass-bg: rgba(255, 255, 255, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.55);
-  --glass-shadow: 0 20px 48px rgba(0, 0, 0, 0.09), 0 3px 10px rgba(0, 0, 0, 0.04);
-  --glass-btn-bg: rgba(255, 255, 255, 0.64);
-  --primary-grad: linear-gradient(180deg, #4AA8FF 0%, #007AFF 48%, #0468DA 100%);
-  --seg-bg: rgba(120, 130, 150, 0.12);
-  --lens-bg: linear-gradient(180deg, #FFFFFF 0%, rgba(255, 255, 255, 0.78) 100%);
-  --row-bg: rgba(255, 255, 255, 0.45);
-  --field-bg: rgba(255, 255, 255, 0.66);
-  --chip-bg: rgba(255, 255, 255, 0.72);
-  --preview-bg: rgba(245, 247, 251, 0.72);
-  --toast-bg: rgba(255, 255, 255, 0.84);
-  --dialog-bg: rgba(255, 255, 255, 0.84);
-  --dialog-border: rgba(255, 255, 255, 0.6);
-  --dialog-inner-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.12));
-  --hairline: rgba(20, 23, 31, 0.085);
-  --grid-line: rgba(20, 23, 31, 0.055);
-  --drop-border: rgba(0, 122, 255, 0.26);
-  --switch-off: rgba(120, 128, 145, 0.26);
-  --spot: rgba(255, 255, 255, 0.75);
-
-  --radius-card: 28px;
-  --radius-dialog: 38px;
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-[data-theme="dark"] {
-  --bg: #0B0C10;
-  --text: #F4F6FA;
-  --text-2: #A4ACBC;
-  --text-3: #6D7385;
-
-  --blue: #3291FF;
-  --blue-hi: #5FAEFF;
-  --blue-ink: #6FB6FF;
-  --blue-soft: rgba(50, 145, 255, 0.14);
-  --blue-line: rgba(50, 145, 255, 0.30);
-
-  --orange-ink: #FFB340;
-  --orange-soft: rgba(255, 149, 0, 0.14);
-  --orange-line: rgba(255, 149, 0, 0.30);
-
-  --red-ink: #FF6B62;
-  --red-soft: rgba(255, 59, 48, 0.14);
-  --red-line: rgba(255, 59, 48, 0.28);
-
-  --green-ink: #5BE36F;
-  --green-soft: rgba(52, 199, 89, 0.14);
-  --green-line: rgba(52, 199, 89, 0.32);
-
-  --glass-bg: rgba(24, 26, 32, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-shadow: 0 24px 56px rgba(0, 0, 0, 0.45), 0 3px 12px rgba(0, 0, 0, 0.28);
-  --glass-btn-bg: rgba(38, 41, 50, 0.68);
-  --primary-grad: linear-gradient(180deg, #57AEFF 0%, #1F86F5 52%, #0F6FE0 100%);
-  --seg-bg: rgba(255, 255, 255, 0.07);
-  --lens-bg: linear-gradient(180deg, rgba(86, 93, 110, 0.78) 0%, rgba(58, 64, 78, 0.66) 100%);
-  --row-bg: rgba(255, 255, 255, 0.045);
-  --field-bg: rgba(255, 255, 255, 0.06);
-  --chip-bg: rgba(255, 255, 255, 0.07);
-  --preview-bg: rgba(10, 12, 16, 0.55);
-  --toast-bg: rgba(28, 30, 38, 0.86);
-  --dialog-bg: rgba(22, 24, 30, 0.86);
-  --dialog-border: rgba(255, 255, 255, 0.10);
-  --dialog-inner-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
-  --hairline: rgba(255, 255, 255, 0.09);
-  --grid-line: rgba(255, 255, 255, 0.055);
-  --drop-border: rgba(50, 145, 255, 0.34);
-  --switch-off: rgba(255, 255, 255, 0.16);
-  --spot: rgba(255, 255, 255, 0.16);
-}
-
-body {
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--text);
-  background: var(--bg);
-  min-height: 100vh;
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-  transition: background-color 0.45s ease, color 0.45s ease;
-}
-body.modal-open { overflow: hidden; }
-::selection { background: rgba(0, 122, 255, 0.22); }
-button:focus-visible, [tabindex]:focus-visible { outline: 2px solid rgba(0, 122, 255, 0.55); outline-offset: 2px; }
-input:focus { outline: none; }
-
-.svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-
-/* ---------- Ambient background ---------- */
-.bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.bg::after {
-  content: "";
-  position: absolute; inset: 0;
-  background: radial-gradient(ellipse 90% 45% at 50% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%);
-}
-[data-theme="dark"] .bg::after {
-  background: radial-gradient(ellipse 90% 45% at 50% 0%, rgba(70, 90, 140, 0.18), rgba(0, 0, 0, 0) 70%);
-}
-.bg-grid {
-  position: absolute; inset: 0;
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 40px 40px;
-  -webkit-mask-image: radial-gradient(ellipse 72% 62% at 50% 42%, #000 18%, transparent 78%);
-  mask-image: radial-gradient(ellipse 72% 62% at 50% 42%, #000 18%, transparent 78%);
-}
-.orb {
-  position: absolute; border-radius: 50%;
-  filter: blur(72px); opacity: 0.55;
-  will-change: transform;
-  animation: orbFloat 19s ease-in-out infinite alternate;
-}
-.orb-blue {
-  width: 600px; height: 600px;
-  left: calc(50% - 560px); top: -120px;
-  background: radial-gradient(circle at 50% 50%, rgba(50, 145, 255, 0.9) 0%, rgba(50, 145, 255, 0) 68%);
-}
-.orb-purple {
-  width: 540px; height: 540px;
-  right: calc(50% - 560px); top: 300px;
-  background: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.82) 0%, rgba(139, 92, 246, 0) 68%);
-  animation-delay: -7s; animation-duration: 23s;
-}
-.orb-mint {
-  width: 580px; height: 580px;
-  left: calc(50% - 90px); bottom: -260px;
-  background: radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.78) 0%, rgba(16, 185, 129, 0) 68%);
-  animation-delay: -12s; animation-duration: 21s;
-}
-[data-theme="dark"] .orb { opacity: 0.42; }
-@keyframes orbFloat {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(28px, -26px, 0) scale(1.06); }
-}
-
-.page { position: relative; z-index: 1; }
-
-/* ---------- Liquid glass material ---------- */
-.glass {
-  position: relative;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  backdrop-filter: blur(24px) saturate(190%);
-  border-radius: var(--radius-card);
-  border: 1px solid var(--glass-border);
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.88),
-    inset 1px 0 0 rgba(255, 255, 255, 0.45),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.18),
-    var(--glass-shadow);
-}
-[data-theme="dark"] .glass {
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.16),
-    inset 1px 0 0 rgba(255, 255, 255, 0.08),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
-    var(--glass-shadow);
-}
-.glass::before {
-  content: "";
-  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0) 38%);
-  opacity: 0.9;
-}
-[data-theme="dark"] .glass::before {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 40%);
-}
-.glass::after {
-  content: "";
-  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
-  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), var(--spot), rgba(255, 255, 255, 0) 68%);
-  opacity: 0; transition: opacity 0.35s ease;
-}
-.glass:hover::after { opacity: 1; }
-.glass > * { position: relative; z-index: 1; }
-
-/* ---------- Navigation ---------- */
-.nav-wrap { position: sticky; top: 14px; z-index: 50; padding: 0 20px; }
-.nav-capsule {
-  max-width: 1120px; margin: 0 auto;
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
-  padding: 8px 10px 8px 14px; border-radius: 9999px;
-}
-.brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.brand-mark { width: 34px; height: 34px; flex: 0 0 auto; filter: drop-shadow(0 4px 10px rgba(0, 122, 255, 0.28)); }
-.brand-name { font-size: 15.5px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
-.edition-badge {
-  font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em;
-  padding: 3px 8px; border-radius: 9999px; white-space: nowrap;
-  color: var(--blue-ink); background: var(--blue-soft);
-  box-shadow: inset 0 0 0 1px var(--blue-line);
-}
-.nav-tabs { justify-self: center; }
-.nav-tabs .seg-btn { padding: 8px 16px; min-width: 88px; text-align: center; }
-.nav-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-
-.icon-btn {
-  width: 40px; height: 40px; padding: 0; border-radius: 9999px;
-  display: inline-flex; align-items: center; justify-content: center;
-  cursor: pointer; color: var(--text-2);
-  border: 1px solid var(--hairline); background: var(--glass-btn-bg);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.82), inset 0 -1px 0 rgba(255, 255, 255, 0.18), 0 4px 12px rgba(0, 0, 0, 0.08);
-  transition: transform 0.28s var(--ease-spring), color 0.2s ease, box-shadow 0.28s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-[data-theme="dark"] .icon-btn {
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.32);
-}
-.icon-btn:hover { transform: scale(1.06); color: var(--blue); }
-.icon-btn:active { transform: scale(0.94); }
-.icon-btn svg { width: 18px; height: 18px; display: block; }
-.icon-moon { display: none; }
-[data-theme="dark"] .icon-sun { display: none; }
-[data-theme="dark"] .icon-moon { display: block; }
-
-.lic-pill {
-  position: relative; overflow: hidden;
-  display: inline-flex; align-items: center; gap: 7px;
-  height: 38px; padding: 0 14px; border-radius: 9999px;
-  border: 1px solid transparent; cursor: pointer;
-  font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: -0.01em;
-  white-space: nowrap; -webkit-tap-highlight-color: transparent;
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  backdrop-filter: blur(16px) saturate(160%);
-  transition: transform 0.28s var(--ease-spring), box-shadow 0.28s ease, background 0.28s ease, filter 0.28s ease;
-}
-.lic-pill:hover { transform: scale(1.02); }
-.lic-pill:active { transform: scale(0.97); }
-.lic-pill::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(140px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 70%);
-  opacity: 0; transition: opacity 0.3s ease;
-}
-.lic-pill:hover::after { opacity: 1; }
-.lic-pill > * { position: relative; z-index: 1; }
-.lic-pill.is-trial {
-  color: var(--orange-ink); background: var(--orange-soft);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 1px var(--orange-line), 0 4px 12px rgba(255, 149, 0, 0.14);
-}
-.lic-pill.is-active {
-  color: var(--green-ink); background: var(--green-soft);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 1px var(--green-line), 0 4px 12px rgba(52, 199, 89, 0.16);
-}
-.lic-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
-.lic-pill.is-trial .lic-dot { background: var(--orange); box-shadow: 0 0 0 3.5px rgba(255, 149, 0, 0.16); }
-.lic-pill.is-active .lic-dot { background: var(--green); box-shadow: 0 0 0 3.5px rgba(52, 199, 89, 0.16); }
-
-/* ---------- Engine status pill ---------- */
-.engine-pill {
-  position: fixed; top: 86px; left: 50%; transform: translateX(-50%);
-  z-index: 70; display: inline-flex; align-items: center; gap: 8px;
-  height: 36px; padding: 0 16px; border-radius: 9999px; white-space: nowrap;
-  font-size: 12.5px; font-weight: 600; color: var(--text-2);
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  backdrop-filter: blur(24px) saturate(190%);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.88), inset 1px 0 0 rgba(255, 255, 255, 0.4), 0 10px 28px rgba(0, 0, 0, 0.10);
-  transition: opacity 0.45s ease, transform 0.45s ease, color 0.3s ease;
-}
-[data-theme="dark"] .engine-pill {
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 28px rgba(0, 0, 0, 0.4);
-}
-.engine-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; background: var(--blue); box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.14); animation: pulseDot 1.4s ease-in-out infinite; }
-.engine-pill.is-ready { color: var(--green-ink); }
-.engine-pill.is-ready .engine-dot { background: var(--green); box-shadow: 0 0 0 4px rgba(52, 199, 89, 0.16); animation: none; }
-.engine-pill.is-error { color: var(--red-ink); cursor: pointer; pointer-events: auto; }
-.engine-pill.is-error .engine-dot { background: var(--red); box-shadow: 0 0 0 4px rgba(255, 59, 48, 0.15); animation: none; }
-.engine-pill.is-done { opacity: 0; transform: translate(-50%, -10px); pointer-events: none; }
-@keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.82); } }
-
-/* ---------- Main / hero ---------- */
-.main { width: 100%; max-width: 1060px; margin: 0 auto; padding: 34px 20px 90px; }
-.view-in { animation: viewIn 0.45s var(--ease-out) both; }
-@keyframes viewIn { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
-.hero { text-align: center; padding: 18px 10px 30px; }
-.hero-eyebrow {
-  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 14px;
-  border-radius: 9999px; font-size: 12px; font-weight: 600; letter-spacing: 0.01em;
-  color: var(--blue-ink); background: var(--blue-soft);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 0 0 1px var(--blue-line);
-}
-.hero-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.16); }
-.hero-title { margin: 16px 0 0; font-size: clamp(26px, 4.4vw, 40px); line-height: 1.18; font-weight: 700; letter-spacing: -0.032em; color: var(--text); }
-.grad {
-  background: linear-gradient(95deg, var(--blue) 0%, #6E8BFF 42%, var(--purple) 74%, var(--mint) 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  display: inline-block;
-}
-.hero-sub { max-width: 690px; margin: 14px auto 0; font-size: 14px; color: var(--text-2); line-height: 1.65; }
-
-/* ---------- Segmented travel lens ---------- */
-.seg {
-  position: relative; display: inline-flex; padding: 4px; border-radius: 9999px;
-  background: var(--seg-bg);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08), inset 0 0 0 1px var(--hairline);
-  isolation: isolate; max-width: 100%;
-}
-.seg .lens {
-  position: absolute; top: 4px; left: 0; height: calc(100% - 8px); width: 0;
-  border-radius: 9999px; z-index: 0; pointer-events: none;
-  background: var(--lens-bg);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 0, 0, 0.04);
-  transition: transform 0.52s var(--ease-spring), width 0.52s var(--ease-spring), filter 0.2s ease;
-  will-change: transform, width;
-}
-.seg .lens.wobble { filter: url(#liquidWobble); }
-.seg-btn {
-  position: relative; z-index: 1; border: none; background: transparent; cursor: pointer;
-  color: var(--text-2); font-family: var(--font-sans); font-size: 13px; font-weight: 500;
-  padding: 8px 15px; border-radius: 9999px; white-space: nowrap;
-  transition: color 0.25s ease; -webkit-tap-highlight-color: transparent;
-}
-.seg-btn:hover { color: var(--text); }
-.seg-btn.active { color: var(--blue-ink); font-weight: 700; }
-[data-theme="dark"] .seg-btn.active { color: #FFFFFF; }
-
-/* ---------- Dropzone ---------- */
-.drop-shell { padding: 10px; margin-bottom: 14px; transition: transform 0.3s var(--ease-spring), box-shadow 0.3s ease; }
-.drop-inner {
-  border-radius: 20px; border: 1.5px dashed var(--drop-border);
-  padding: 34px 24px 30px; text-align: center; cursor: pointer; user-select: none;
-  transition: border-color 0.3s ease, background 0.3s ease;
-}
-.drop-inner:hover, .drop-inner:focus-visible { border-color: var(--blue); background: rgba(0, 122, 255, 0.035); }
-[data-theme="dark"] .drop-inner:hover, [data-theme="dark"] .drop-inner:focus-visible { background: rgba(50, 145, 255, 0.07); }
-.drop-shell.dragging { transform: scale(1.008); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.88), inset 1px 0 0 rgba(255, 255, 255, 0.45), 0 26px 60px rgba(0, 122, 255, 0.22), 0 0 0 3px rgba(0, 122, 255, 0.18); }
-.drop-shell.dragging .drop-inner { border-color: var(--blue); background: rgba(0, 122, 255, 0.06); }
-.drop-icon {
-  width: 62px; height: 62px; margin: 0 auto 14px; border-radius: 22px;
-  display: grid; place-items: center; color: #FFFFFF;
-  background: linear-gradient(150deg, #5AB4FF 0%, #007AFF 48%, #6D6BFF 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 4px rgba(0, 50, 140, 0.25), 0 14px 30px rgba(0, 122, 255, 0.28);
-  transition: transform 0.45s var(--ease-spring);
-}
-.drop-inner:hover .drop-icon { transform: translateY(-3px) scale(1.04); }
-.drop-icon svg { width: 28px; height: 28px; }
-.drop-title { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
-.drop-sub { margin-top: 6px; font-size: 12.5px; color: var(--text-2); }
-.drop-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; }
-.drop-tags span {
-  font-size: 10.5px; font-weight: 600; font-family: var(--font-mono); letter-spacing: 0.02em;
-  color: var(--text-2); padding: 3px 8px; border-radius: 9999px;
-  background: var(--chip-bg); box-shadow: inset 0 0 0 1px var(--hairline);
-}
-
-.chips-wrap { display: none; padding: 6px 8px 8px; }
-.drop-shell.has-files .chips-wrap { display: block; }
-.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.chip {
-  display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
-  padding: 6px 6px 6px 10px; border-radius: 9999px;
-  background: var(--chip-bg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px var(--hairline), 0 2px 6px rgba(0, 0, 0, 0.05);
-  font-size: 12.5px; animation: chipIn 0.35s var(--ease-spring) both;
-}
-@keyframes chipIn { from { opacity: 0; transform: scale(0.86); filter: blur(4px); } to { opacity: 1; transform: scale(1); filter: blur(0); } }
-.chip-badge {
-  flex: 0 0 auto; font-size: 10px; font-weight: 700; letter-spacing: 0.02em;
-  padding: 3px 7px; border-radius: 9999px; color: #FFFFFF; background: var(--blue);
-}
-.t-pdf { background: #FF3B30; }
-.t-doc { background: #007AFF; }
-.t-xls { background: #1E9E52; }
-.t-ppt { background: #FF9500; }
-.t-md { background: #8B5CF6; }
-.t-html { background: #0EA5E9; }
-.t-txt { background: #67707F; }
-.t-other { background: #8A92A3; }
-.chip-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.chip-size { color: var(--text-2); font-family: var(--font-mono); font-size: 11px; flex: 0 0 auto; }
-.chip-x {
-  width: 24px; height: 24px; border-radius: 9999px; border: none; flex: 0 0 auto;
-  background: rgba(120, 125, 140, 0.14); color: var(--text-2);
-  cursor: pointer; display: grid; place-items: center;
-  transition: background 0.2s, color 0.2s, transform 0.25s var(--ease-spring);
-}
-.chip-x svg { width: 12px; height: 12px; }
-.chip-x:hover { background: var(--red-soft); color: var(--red-ink); transform: scale(1.1); }
-.chip-clear {
-  height: 30px; padding: 0 12px; border-radius: 9999px;
-  border: 1px solid var(--hairline); background: transparent; color: var(--text-2);
-  font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
-  transition: color 0.2s, border-color 0.2s, background 0.2s;
-}
-.chip-clear:hover { color: var(--red-ink); border-color: var(--red-line); background: var(--red-soft); }
-
-/* ---------- Trial hint ---------- */
-.trial-hint {
-  display: flex; align-items: center; gap: 10px;
-  margin: 12px 4px 14px; padding: 10px 12px 10px 16px; border-radius: 9999px;
-  background: var(--orange-soft); color: var(--orange-ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 0 1px var(--orange-line);
-  font-size: 12.5px; font-weight: 500;
-  animation: hintIn 0.38s var(--ease-out) both;
-}
-@keyframes hintIn { from { opacity: 0; transform: translateY(-6px); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
-.trial-hint > svg { width: 16px; height: 16px; flex: 0 0 auto; }
-.trial-hint span { flex: 1; min-width: 0; }
-.trial-hint-btn {
-  flex: 0 0 auto; height: 30px; padding: 0 12px; border-radius: 9999px; border: none; cursor: pointer;
-  background: var(--orange); color: #FFFFFF; font-family: inherit; font-size: 11.5px; font-weight: 700;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 4px 10px rgba(255, 149, 0, 0.25);
-  transition: transform 0.25s var(--ease-spring), filter 0.2s;
-}
-.trial-hint-btn:hover { transform: scale(1.04); filter: brightness(1.04); }
-.trial-hint-btn:active { transform: scale(0.96); }
-
-/* ---------- URL panel ---------- */
-.url-panel { margin-bottom: 14px; overflow: hidden; }
-.url-toggle {
-  width: 100%; height: 60px; padding: 0 22px; background: transparent; border: none; cursor: pointer;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  font-family: inherit; color: var(--text);
-}
-.url-left { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
-.url-ico {
-  width: 32px; height: 32px; border-radius: 9999px; display: grid; place-items: center;
-  background: var(--blue-soft); color: var(--blue-ink); box-shadow: inset 0 0 0 1px var(--blue-line);
-}
-.url-ico svg { width: 16px; height: 16px; }
-.url-right { display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: 12px; }
-.chev { width: 18px; height: 18px; color: var(--text-2); transition: transform 0.45s var(--ease-spring); }
-.url-panel.open .chev { transform: rotate(180deg); }
-.url-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.45s var(--ease-out); }
-.url-panel.open .url-body { grid-template-rows: 1fr; }
-.url-body-inner { overflow: hidden; padding: 0 22px; }
-.url-panel.open .url-body-inner { padding-bottom: 20px; }
-.note {
-  margin: 0 0 10px; padding: 9px 14px; border-radius: 14px;
-  background: var(--blue-soft); color: var(--blue-ink);
-  font-size: 12px; line-height: 1.5; box-shadow: inset 0 0 0 1px var(--blue-line);
-}
-.textarea {
-  width: 100%; min-height: 92px; resize: vertical; padding: 12px 18px;
-  border-radius: 22px; border: 1px solid var(--hairline);
-  background: var(--field-bg); color: var(--text);
-  font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  outline: none; transition: box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
-}
-.textarea::placeholder { color: var(--text-3); opacity: 0.9; }
-.textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.16), inset 0 1px 3px rgba(0, 0, 0, 0.04); }
-
-/* ---------- Config bar ---------- */
-.config-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 16px 22px;
-  padding: 18px 22px; margin-bottom: 26px;
-}
-.cfg-pii { display: flex; align-items: center; gap: 12px; flex: 1 1 250px; min-width: 230px; }
-.cfg-text { min-width: 0; }
-.cfg-title { font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; }
-.cfg-sub { font-size: 11.5px; color: var(--text-2); line-height: 1.45; margin-top: 2px; }
-.cfg-chunk { flex: 1 1 320px; display: flex; flex-direction: column; gap: 8px; min-width: 290px; }
-.cfg-chunk-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.cfg-chunk .seg { align-self: flex-start; }
-.cfg-chunk .seg-btn { padding: 8px 14px; font-size: 12.5px; }
-.pack-btn { flex: 0 0 auto; margin-left: auto; height: 48px; min-width: 218px; padding: 0 24px; font-size: 14px; }
-
-/* ---------- Liquid switch ---------- */
-.switch {
-  position: relative; width: 52px; height: 32px; padding: 0; flex: 0 0 auto;
-  border-radius: 9999px; border: none; cursor: pointer;
-  background: var(--switch-off);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-  transition: background 0.32s ease, box-shadow 0.32s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-.switch .switch-knob {
-  position: absolute; top: 2px; left: 2px; width: 28px; height: 28px; border-radius: 9999px;
-  background: linear-gradient(180deg, #FFFFFF, #F2F3F7);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 1);
-  transition: transform 0.42s var(--ease-spring), width 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
-}
-.switch.on {
-  background: linear-gradient(180deg, #4CD964, #34C759);
-  box-shadow: inset 0 1px 2px rgba(0, 60, 20, 0.25), 0 4px 12px rgba(52, 199, 89, 0.28);
-}
-.switch.on .switch-knob { transform: translateX(20px); }
-.switch:active .switch-knob {
-  width: 32px; background: rgba(255, 255, 255, 0.82);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 2px rgba(0, 0, 0, 0.08);
-}
-.switch.on:active .switch-knob { transform: translateX(16px); }
-.switch.sm { width: 42px; height: 26px; }
-.switch.sm .switch-knob { width: 22px; height: 22px; }
-.switch.sm.on .switch-knob { transform: translateX(16px); }
-.switch.sm:active .switch-knob { width: 25px; }
-.switch.sm.on:active .switch-knob { transform: translateX(13px); }
-
-/* ---------- Buttons ---------- */
-.btn {
-  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  height: 44px; padding: 0 20px; border: none; border-radius: 9999px; cursor: pointer;
-  font-family: var(--font-sans); font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;
-  color: var(--text); background: transparent; white-space: nowrap; user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.28s var(--ease-spring), box-shadow 0.28s ease, background 0.28s ease, filter 0.28s ease, opacity 0.2s ease;
-}
-.btn > * { position: relative; z-index: 2; }
-.btn::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
-  background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0) 70%);
-  opacity: 0; transition: opacity 0.3s ease;
-}
-.btn:hover::after { opacity: 1; }
-.btn:hover { transform: scale(1.02); }
-.btn:active { transform: scale(0.97); }
-.btn:disabled { opacity: 0.55; cursor: not-allowed; pointer-events: none; }
-.btn svg { width: 16px; height: 16px; flex: 0 0 auto; }
-.btn-idle { display: inline-flex; align-items: center; gap: 8px; }
-.btn-busy { display: none; align-items: center; gap: 8px; }
-.btn.is-loading .btn-idle { display: none; }
-.btn.is-loading .btn-busy { display: inline-flex; }
-.btn.is-loading { pointer-events: none; opacity: 0.9; }
-.btn-primary {
-  color: #FFFFFF; background: var(--primary-grad);
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.72),
-    inset 1px 0 0 rgba(255, 255, 255, 0.32),
-    inset 0 -1px 0 rgba(0, 40, 110, 0.35),
-    0 10px 24px rgba(0, 122, 255, 0.32),
-    0 2px 6px rgba(0, 122, 255, 0.20);
-}
-.btn-primary::before {
-  content: ""; position: absolute; left: 12%; right: 12%; top: 2px; height: 44%;
-  border-radius: 9999px; z-index: 1; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
-}
-.btn-primary:hover { filter: brightness(1.045); }
-.btn-primary:active { filter: brightness(0.96); }
-.btn-glass {
-  color: var(--text); background: var(--glass-btn-bg);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid var(--hairline);
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.82),
-    inset 1px 0 0 rgba(255, 255, 255, 0.4),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.16),
-    0 6px 16px rgba(0, 0, 0, 0.07),
-    0 1px 3px rgba(0, 0, 0, 0.04);
-}
-[data-theme="dark"] .btn-glass {
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 8px 20px rgba(0, 0, 0, 0.32);
-}
-.btn-tinted {
-  color: var(--blue-ink); background: var(--blue-soft);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px var(--blue-line), 0 4px 12px rgba(0, 122, 255, 0.12);
-}
-[data-theme="dark"] .btn-tinted {
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px var(--blue-line), 0 4px 12px rgba(0, 0, 0, 0.25);
-}
-.btn-tinted:hover { filter: brightness(1.04); }
-.btn-soft-danger {
-  color: var(--red-ink); background: var(--red-soft);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 0 0 1px var(--red-line);
-}
-.btn-soft-danger:hover { background: rgba(255, 59, 48, 0.16); filter: none; }
-.btn-sm { height: 38px; padding: 0 14px; font-size: 12.5px; }
-.btn-sm svg { width: 15px; height: 15px; }
-
-.droplet-spinner {
-  width: 17px; height: 17px; display: inline-block; flex: 0 0 auto;
-  border-radius: 62% 38% 55% 45% / 48% 56% 44% 52%;
-  background: conic-gradient(from 0deg, rgba(255, 255, 255, 0.12), currentColor 58%, rgba(255, 255, 255, 0.12));
-  filter: url(#liquidWobble);
-  animation: spinMorph 1s linear infinite, morphDrop 1.4s ease-in-out infinite alternate;
-}
-@keyframes spinMorph { to { transform: rotate(360deg); } }
-@keyframes morphDrop {
-  0% { border-radius: 62% 38% 55% 45% / 48% 56% 44% 52%; }
-  100% { border-radius: 42% 58% 40% 60% / 56% 44% 56% 44%; }
-}
-
-/* ---------- Results ---------- */
-.result-section { scroll-margin-top: 96px; display: flex; flex-direction: column; gap: 16px; }
-.result-section.reveal { animation: blurIn 0.35s var(--ease-out) both; }
-@keyframes blurIn { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: blur(0); } }
-.result-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 6px 0; }
-.result-title-wrap { display: flex; align-items: center; gap: 9px; }
-.result-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(52, 199, 89, 0.16); }
-.result-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
-.result-meta { font-size: 11.5px; color: var(--text-2); }
-
-.stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.stat-card { border-radius: 24px; padding: 18px 18px 16px; min-height: 150px; display: flex; flex-direction: column; }
-.result-section.reveal .stat-card { animation: blurUp 0.42s var(--ease-out) both; }
-.result-section.reveal .stat-card:nth-child(2) { animation-delay: 0.05s; }
-.result-section.reveal .stat-card:nth-child(3) { animation-delay: 0.10s; }
-.result-section.reveal .stat-card:nth-child(4) { animation-delay: 0.15s; }
-@keyframes blurUp { from { opacity: 0; filter: blur(6px); transform: translateY(8px); } to { opacity: 1; filter: blur(0); transform: none; } }
-.stat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.stat-label { font-size: 12px; font-weight: 600; color: var(--text-2); letter-spacing: 0.01em; }
-.stat-ico { width: 30px; height: 30px; border-radius: 9999px; display: grid; place-items: center; flex: 0 0 auto; }
-.stat-ico svg { width: 15px; height: 15px; }
-.stat-ico.green { color: var(--green-ink); background: var(--green-soft); box-shadow: inset 0 0 0 1px var(--green-line); }
-.stat-ico.blue { color: var(--blue-ink); background: var(--blue-soft); box-shadow: inset 0 0 0 1px var(--blue-line); }
-.stat-ico.purple { color: var(--purple); background: rgba(139, 92, 246, 0.12); box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.24); }
-.stat-ico.orange { color: var(--orange-ink); background: var(--orange-soft); box-shadow: inset 0 0 0 1px var(--orange-line); }
-.stat-value { margin-top: 14px; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; color: var(--text); }
-.stat-sub { margin-top: 7px; font-size: 11.5px; color: var(--text-2); line-height: 1.45; }
-.pii-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.pii-none { font-size: 11.5px; color: var(--text-2); }
-
-.badge {
-  display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px;
-  border-radius: 9999px; font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap;
-}
-.badge b { font-family: var(--font-mono); font-weight: 700; }
-.badge-soft { color: var(--text-2); background: var(--row-bg); box-shadow: inset 0 0 0 1px var(--hairline); }
-.badge-ok { color: var(--green-ink); background: var(--green-soft); box-shadow: inset 0 0 0 1px var(--green-line); }
-.badge-skip { color: var(--red-ink); background: var(--red-soft); box-shadow: inset 0 0 0 1px var(--red-line); }
-.badge-pii { color: var(--orange-ink); background: var(--orange-soft); box-shadow: inset 0 0 0 1px var(--orange-line); }
-.badge-kind { height: 20px; font-size: 10.5px; padding: 0 7px; }
-
-.items-card { padding: 18px 20px 12px; }
-.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; padding: 0 2px; }
-.card-head h3 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -0.015em; }
-.item-list { display: flex; flex-direction: column; }
-.item-row { display: flex; align-items: center; gap: 12px; padding: 11px 4px; border-top: 1px solid var(--hairline); }
-.item-row:first-child { border-top: none; }
-.item-row.is-fail { background: var(--red-soft); border-radius: 14px; border-top-color: transparent; margin: 4px 0; padding: 11px 10px; }
-.item-main { flex: 1 1 auto; min-width: 0; }
-.item-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item-sub { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-2); }
-.item-pii { color: var(--orange-ink); font-weight: 500; }
-.item-error { color: var(--red-ink); font-weight: 500; overflow-wrap: anywhere; }
-.item-metrics { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.item-size { font-size: 11.5px; color: var(--text-2); }
-.item-tokens { font-size: 11.5px; font-weight: 600; color: var(--blue-ink); }
-
-.preview-card { padding: 18px 20px 20px; }
-.preview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-.preview-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.preview-title { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -0.015em; }
-.preview-seg .seg-btn { font-size: 12px; padding: 7px 13px; }
-.preview-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.chunk-bar { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hairline); flex-wrap: wrap; }
-.chunk-label { font-size: 11.5px; font-weight: 600; color: var(--text-2); }
-.chunk-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-.chunk-pill {
-  height: 28px; padding: 0 12px; border-radius: 9999px; border: 1px solid var(--hairline);
-  background: var(--row-bg); color: var(--text-2); font-family: var(--font-mono);
-  font-size: 11px; font-weight: 600; cursor: pointer;
-  transition: transform 0.25s var(--ease-spring), background 0.2s, color 0.2s, box-shadow 0.2s;
-}
-.chunk-pill:hover { transform: translateY(-1px); color: var(--text); }
-.chunk-pill.active {
-  color: #FFFFFF; background: linear-gradient(180deg, #439EFF, #007AFF); border-color: transparent;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 10px rgba(0, 122, 255, 0.28);
-}
-.preview-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 14px 2px 8px; font-size: 11.5px; color: var(--text-2); }
-.trunc-note { color: var(--orange-ink); font-weight: 500; }
-.preview {
-  margin: 0; padding: 18px 20px; max-height: 440px; overflow: auto;
-  border-radius: 18px; background: var(--preview-bg);
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.06), inset 0 0 0 1px var(--hairline);
-  color: var(--text); font-size: 12.5px; line-height: 1.68;
-  white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
-}
-.preview:focus-visible { outline: 2px solid rgba(0, 122, 255, 0.5); outline-offset: 2px; }
-.preview::-webkit-scrollbar, .textarea::-webkit-scrollbar { width: 10px; height: 10px; }
-.preview::-webkit-scrollbar-thumb, .textarea::-webkit-scrollbar-thumb {
-  background: rgba(120, 130, 150, 0.3); border-radius: 9999px; border: 3px solid transparent; background-clip: padding-box;
-}
-.preview::-webkit-scrollbar-track, .textarea::-webkit-scrollbar-track { background: transparent; }
-
-/* ---------- Rules view ---------- */
-.rules-shell { padding: 22px 24px 14px; }
-.add-form { display: grid; grid-template-columns: minmax(150px, 1.15fr) minmax(160px, 1fr) auto auto; gap: 10px; align-items: center; }
-.field-wrap {
-  position: relative; display: flex; align-items: center; height: 44px;
-  border-radius: 9999px; background: var(--field-bg);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05), inset 0 0 0 1px var(--hairline);
-  transition: box-shadow 0.25s ease, background 0.25s ease;
-}
-.field-wrap:focus-within { box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.16), inset 0 0 0 1px var(--blue); }
-.input {
-  width: 100%; height: 100%; border: none; background: transparent; outline: none;
-  color: var(--text); font-family: var(--font-sans); font-size: 13px; padding: 0 18px;
-}
-.input::placeholder { color: var(--text-3); }
-.add-form .pill-toggle { height: 44px; padding: 0 16px; }
-.pill-toggle {
-  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-  height: 36px; padding: 0 13px; border-radius: 9999px; border: none; cursor: pointer;
-  font-family: inherit; font-size: 12px; font-weight: 600; color: var(--text-2);
-  background: var(--row-bg); white-space: nowrap;
-  box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  transition: transform 0.25s var(--ease-spring), background 0.25s, color 0.25s, box-shadow 0.25s;
-  -webkit-tap-highlight-color: transparent;
-}
-.pill-toggle:hover { transform: scale(1.03); color: var(--text); }
-.pill-toggle:active { transform: scale(0.96); }
-.pill-toggle .pt-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); transition: background 0.25s, box-shadow 0.25s; }
-.pill-toggle.active {
-  color: #FFFFFF; background: linear-gradient(180deg, #A78BFA, #8B5CF6);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 4px 12px rgba(139, 92, 246, 0.28);
-}
-.pill-toggle.active .pt-dot { background: #FFFFFF; box-shadow: 0 0 6px rgba(255, 255, 255, 0.8); }
-.rules-toolbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hairline);
-}
-.rules-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); }
-.rules-meta b { color: var(--text); font-weight: 700; }
-.dirty-chip {
-  display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 9999px;
-  font-size: 10.5px; font-weight: 700; color: var(--orange-ink); background: var(--orange-soft);
-  box-shadow: inset 0 0 0 1px var(--orange-line);
-}
-.save-btn { height: 42px; padding: 0 18px; font-size: 13px; }
-.rules-list { margin-top: 8px; }
-.rule-row { display: flex; align-items: center; gap: 14px; padding: 13px 4px; border-top: 1px solid var(--hairline); }
-.rule-row:first-child { border-top: none; }
-.rule-main { flex: 1 1 auto; min-width: 0; }
-.rule-term-line { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-.rule-badge { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 9999px; font-size: 10px; font-weight: 700; letter-spacing: 0.02em; }
-.badge-term { color: var(--blue-ink); background: var(--blue-soft); box-shadow: inset 0 0 0 1px var(--blue-line); }
-.badge-regex { color: #FFFFFF; background: linear-gradient(180deg, #A78BFA, #8B5CF6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
-.rule-term { font-family: var(--font-mono); font-size: 12.5px; color: var(--text); overflow-wrap: anywhere; }
-.rule-repl-line { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--text-2); min-width: 0; }
-.repl-arrow { color: var(--text-3); flex: 0 0 auto; }
-.rule-repl { font-family: var(--font-mono); font-size: 11.5px; overflow-wrap: anywhere; }
-.rule-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
-.rule-actions .pill-toggle { height: 30px; padding: 0 11px; font-size: 11px; }
-.icon-danger {
-  width: 32px; height: 32px; border-radius: 9999px; border: none; background: transparent;
-  color: var(--text-3); display: grid; place-items: center; cursor: pointer;
-  transition: transform 0.25s var(--ease-spring), color 0.2s, background 0.2s;
-}
-.icon-danger svg { width: 16px; height: 16px; }
-.icon-danger:hover { color: var(--red-ink); background: var(--red-soft); transform: scale(1.08); }
-.icon-danger:active { transform: scale(0.94); }
-.rule-row.off .rule-main, .rule-row.off .rule-actions .pill-toggle { opacity: 0.45; }
-.rule-row.off .rule-term { text-decoration: line-through; text-decoration-color: var(--text-3); }
-.empty { padding: 34px 16px 30px; text-align: center; }
-.empty-ico {
-  width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 18px; display: grid; place-items: center;
-  color: var(--blue-ink); background: var(--blue-soft);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 0 0 1px var(--blue-line);
-}
-.empty-ico svg { width: 24px; height: 24px; }
-.empty-title { font-size: 14px; font-weight: 600; }
-.empty-sub { margin: 5px auto 0; max-width: 380px; font-size: 12.5px; color: var(--text-2); }
-
-.foot { margin-top: 34px; text-align: center; font-size: 11.5px; color: var(--text-3); letter-spacing: 0.01em; }
-.foot b { color: var(--text-2); font-weight: 600; }
-
-/* ---------- Dialog (38px frame + 14px padding + 24px inner) ---------- */
-.overlay {
-  position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
-  padding: 20px; overflow-y: auto;
-  background: rgba(0, 0, 0, 0.30);
-  -webkit-backdrop-filter: blur(10px) saturate(120%);
-  backdrop-filter: blur(10px) saturate(120%);
-  opacity: 0; pointer-events: none; transition: opacity 0.26s ease;
-}
-.overlay.is-open { opacity: 1; pointer-events: auto; }
-.dialog {
-  width: min(462px, 100%); padding: 14px; border-radius: 38px; position: relative;
-  background: var(--dialog-bg); border: 1px solid var(--dialog-border);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  backdrop-filter: blur(28px) saturate(190%);
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
-    inset 1px 0 0 rgba(255, 255, 255, 0.45),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.18),
-    0 32px 80px rgba(0, 0, 0, 0.24),
-    0 8px 24px rgba(0, 0, 0, 0.12);
-  transform: translateY(14px) scale(0.88); opacity: 0;
-  transition: transform 0.28s ease, opacity 0.2s ease;
-}
-[data-theme="dark"] .dialog {
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.18),
-    inset 1px 0 0 rgba(255, 255, 255, 0.08),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
-    0 36px 96px rgba(0, 0, 0, 0.6),
-    0 8px 24px rgba(0, 0, 0, 0.4);
-}
-.overlay.is-open .dialog {
-  transform: translateY(0) scale(1); opacity: 1;
-  transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.28s ease;
-}
-.dialog.shake { animation: dialogShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
-@keyframes dialogShake {
-  10%, 90% { transform: translateX(-1.5px); }
-  20%, 80% { transform: translateX(3px); }
-  30%, 50%, 70% { transform: translateX(-5px); }
-  40%, 60% { transform: translateX(5px); }
-}
-.dialog-inner {
-  border-radius: 24px; padding: 26px 22px 20px; position: relative;
-  background: var(--dialog-inner-bg);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-}
-[data-theme="dark"] .dialog-inner { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.04); }
-.dlg-head { text-align: center; }
-.dlg-icon {
-  width: 58px; height: 58px; margin: 0 auto 14px; border-radius: 20px; display: grid; place-items: center;
-  color: #FFFFFF; background: linear-gradient(150deg, #5AB4FF 0%, #007AFF 48%, #7B61FF 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 5px rgba(0, 40, 120, 0.28), 0 14px 30px rgba(0, 122, 255, 0.30);
-}
-.dlg-icon svg { width: 28px; height: 28px; }
-.dlg-icon.ok {
-  background: linear-gradient(150deg, #5BE36F 0%, #34C759 50%, #0FA968 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 5px rgba(0, 80, 40, 0.25), 0 14px 30px rgba(52, 199, 89, 0.28);
-}
-.dlg-title { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.025em; }
-.dlg-sub { margin: 7px auto 0; max-width: 330px; font-size: 12.8px; line-height: 1.58; color: var(--text-2); }
-.dlg-notice {
-  display: flex; align-items: flex-start; gap: 8px; overflow: hidden;
-  max-height: 0; opacity: 0; margin-top: 0; padding: 0 14px; border-radius: 16px;
-  background: var(--orange-soft); color: var(--orange-ink);
-  box-shadow: inset 0 0 0 1px var(--orange-line);
-  font-size: 12.5px; line-height: 1.5;
-  transition: max-height 0.35s ease, opacity 0.3s ease, margin 0.3s ease, padding 0.3s ease;
-}
-.dlg-notice.show { max-height: 110px; opacity: 1; margin-top: 14px; padding: 10px 14px; }
-.dlg-notice > svg { width: 16px; height: 16px; flex: 0 0 auto; margin-top: 1px; }
-.dlg-field { margin-top: 18px; height: 52px; }
-.dlg-field:focus-within { box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.18), inset 0 0 0 1px var(--blue); }
-.dlg-input {
-  flex: 1; min-width: 0; height: 100%; border: none; background: transparent; outline: none;
-  color: var(--text); padding: 0 50px 0 20px;
-  font-family: var(--font-mono); font-size: 13.5px; letter-spacing: 0.01em;
-}
-.dlg-input::placeholder { color: var(--text-3); font-family: var(--font-sans); letter-spacing: 0; }
-.clear-key {
-  position: absolute; right: 8px; top: 50%; width: 36px; height: 36px; margin-top: -18px;
-  padding: 0; border-radius: 50%; border: none; background: transparent; cursor: pointer;
-  display: grid; place-items: center; opacity: 0; transform: scale(0.5); pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.35s var(--ease-spring);
-}
-.field-wrap.has-value .clear-key { opacity: 1; transform: scale(1); pointer-events: auto; }
-.clear-drop {
-  width: 30px; height: 30px; display: grid; place-items: center;
-  border-radius: 58% 42% 55% 45% / 50% 52% 48% 50%;
-  background: rgba(120, 130, 150, 0.18); color: var(--text-2);
-  font-size: 16px; line-height: 1; font-weight: 500;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
-  transition: background 0.2s, color 0.2s, transform 0.3s var(--ease-spring);
-}
-.clear-key:hover .clear-drop { background: var(--red-soft); color: var(--red-ink); transform: rotate(90deg) scale(1.06); }
-.dlg-error {
-  display: flex; align-items: flex-start; gap: 7px; overflow: hidden;
-  max-height: 0; opacity: 0; transform: translateY(-5px); margin: 0 6px;
-  color: var(--red-ink); font-size: 12.5px; line-height: 1.5; text-align: left;
-  transition: max-height 0.32s ease, opacity 0.28s ease, transform 0.32s ease, margin 0.32s ease;
-}
-.dlg-error.show { max-height: 96px; opacity: 1; transform: none; margin-top: 10px; }
-.dlg-error > svg { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 1px; }
-.dlg-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
-.dlg-btn { height: 48px; width: 100%; border-radius: 24px; font-size: 14px; }
-.lic-card {
-  margin-top: 18px; padding: 6px 16px; border-radius: 18px;
-  background: var(--row-bg);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04), inset 0 0 0 1px var(--hairline);
-}
-.lic-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--hairline); font-size: 13px; }
-.lic-row:last-child { border-bottom: none; }
-.lic-k { color: var(--text-2); flex: 0 0 auto; }
-.lic-v { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
-.lic-v.mono { font-size: 12px; }
-.lic-ok { color: var(--green-ink); }
-.dlg-actions + .dlg-actions { margin-top: 10px; }
-
-/* ---------- Toasts ---------- */
-.toast-host {
-  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 120;
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  pointer-events: none; width: max-content; max-width: calc(100vw - 24px);
-}
-.toast {
-  pointer-events: auto; display: flex; align-items: center; gap: 9px;
-  padding: 10px 18px; border-radius: 9999px; max-width: 100%;
-  font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.45;
-  background: var(--toast-bg);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  backdrop-filter: blur(24px) saturate(190%);
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.75), inset 0 0 0 1px var(--hairline), 0 16px 40px rgba(0, 0, 0, 0.16), 0 3px 10px rgba(0, 0, 0, 0.06);
-  animation: toastIn 0.42s var(--ease-spring) both;
-}
-[data-theme="dark"] .toast { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px var(--hairline), 0 16px 40px rgba(0, 0, 0, 0.5); }
-.toast.out { animation: toastOut 0.26s ease both; }
-.toast svg { width: 16px; height: 16px; flex: 0 0 auto; }
-.toast.is-success svg { color: var(--green); }
-.toast.is-error svg { color: var(--red); }
-.toast.is-error { color: var(--red-ink); }
-.toast.is-info svg { color: var(--blue); }
-@keyframes toastIn { from { opacity: 0; transform: translateY(16px) scale(0.9); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
-@keyframes toastOut { to { opacity: 0; transform: translateY(10px) scale(0.94); filter: blur(4px); } }
-
-/* ---------- Responsive ---------- */
-@media (max-width: 900px) {
-  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .add-form { grid-template-columns: 1fr 1fr auto; }
-  .add-form .add-btn { grid-column: 1 / -1; }
-}
-@media (max-width: 780px) {
-  .nav-wrap { top: 8px; padding: 0 12px; }
-  .nav-capsule {
-    grid-template-columns: 1fr auto; grid-template-areas: "brand right" "tabs tabs";
-    row-gap: 8px; padding: 10px 12px; border-radius: 26px;
-  }
-  .brand { grid-area: brand; }
-  .nav-right { grid-area: right; }
-  .nav-tabs { grid-area: tabs; justify-self: center; }
-  .main { padding: 24px 14px 70px; }
-  .hero { padding: 10px 4px 24px; }
-  .config-bar { padding: 16px; }
-  .cfg-pii { flex-basis: 100%; }
-  .cfg-chunk { flex-basis: 100%; min-width: 0; }
-  .pack-btn { width: 100%; margin-left: 0; }
-  .rules-shell { padding: 16px; }
-  .add-form { grid-template-columns: 1fr; }
-  .preview-head { flex-direction: column; align-items: stretch; }
-  .item-row { flex-wrap: wrap; }
-  .item-main { flex-basis: calc(100% - 76px); }
-  .item-metrics { flex-direction: row; align-items: center; gap: 10px; margin-left: 40px; }
-  .engine-pill { top: 124px; }
-}
-@media (max-width: 560px) {
-  .stats-grid { grid-template-columns: 1fr; }
-  .edition-badge { display: none; }
-  .lic-pill { padding: 0 10px; font-size: 11px; height: 34px; }
-  .hero-br { display: none; }
-  .drop-inner { padding: 26px 14px 24px; }
-  .drop-tags { display: none; }
-  .url-toggle { padding: 0 16px; }
-  .url-body-inner { padding-left: 16px; padding-right: 16px; }
-  .nav-tabs .seg-btn { min-width: 96px; }
-  .trial-hint { border-radius: 20px; flex-wrap: wrap; }
-  .trial-hint-btn { margin-left: auto; }
-  .dlg-btn { font-size: 13px; }
-  .item-main { flex-basis: 100%; }
-  .item-metrics { margin-left: 0; width: 100%; justify-content: space-between; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-  .orb { animation: none; }
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ContextPack</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- SVG 光学折射滤镜（Chromium 级联折射增强 + 零外链） -->
+  <svg class="lg-svg-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="lg-refract" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.014 0.022" numOctaves="2" seed="7" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="2.2" result="softNoise" />
+        <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="7" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
 
-<div class="bg" aria-hidden="true">
-  <div class="bg-grid"></div>
-  <div class="orb orb-blue"></div>
-  <div class="orb orb-purple"></div>
-  <div class="orb orb-mint"></div>
-</div>
+  <!-- 光学折射画布基底（静谧壁纸景深 + 36px 径向微网格，让每块液态玻璃产生真实穿透与折射） -->
+  <div class="lg-backdrop" aria-hidden="true">
+    <div class="lg-backdrop-mesh"></div>
+    <div class="lg-backdrop-grid"></div>
+  </div>
 
-<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
-  <defs>
-    <filter id="liquidWobble" x="-25%" y="-25%" width="150%" height="150%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="11" result="noise"></feTurbulence>
-      <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
-    </filter>
-  </defs>
-</svg>
-
-<div class="page">
-  <header class="nav-wrap">
-    <nav class="glass nav-capsule" aria-label="主导航">
-      <div class="brand">
-        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-          <defs>
-            <linearGradient id="bmMain" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#3291FF"></stop>
-              <stop offset="0.55" stop-color="#007AFF"></stop>
-              <stop offset="1" stop-color="#8B5CF6"></stop>
-            </linearGradient>
-            <linearGradient id="bmSheen" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.88"></stop>
-              <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.08"></stop>
-            </linearGradient>
-          </defs>
-          <rect x="2" y="2" width="36" height="36" rx="12" fill="url(#bmMain)"></rect>
-          <path d="M12 15.5c0-2 1.6-3.5 3.6-3.5h8.8c2 0 3.6 1.5 3.6 3.5v9c0 2-1.6 3.5-3.6 3.5h-8.8c-2 0-3.6-1.5-3.6-3.5z" fill="url(#bmSheen)" opacity="0.55"></path>
-          <path d="M14 20h12M14 24h8" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.95"></path>
-          <ellipse cx="15" cy="9.6" rx="9" ry="4" fill="#FFFFFF" opacity="0.28"></ellipse>
+  <!-- 移动端顶部悬浮玻璃栏（桌面端隐藏） -->
+  <header class="mobile-glass-bar lg-surface lg-pill-shell">
+    <div class="brand-lockup">
+      <span class="brand-mark lg-icon-lens" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="11" height="14" rx="2.5"></rect>
+          <path d="M9 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9"></path>
         </svg>
-        <span class="brand-name">ContextPack</span>
-        <span id="editionBadge" class="edition-badge">本地版</span>
-      </div>
-
-      <div class="seg nav-tabs" id="navSeg" role="tablist" aria-label="视图切换">
-        <span class="lens" aria-hidden="true"></span>
-        <button type="button" class="seg-btn active" data-view="workbench" role="tab" aria-selected="true">工作台</button>
-        <button type="button" class="seg-btn" data-view="rules" role="tab" aria-selected="false">脱敏词库</button>
-      </div>
-
-      <div class="nav-right">
-        <button type="button" id="licensePill" class="lic-pill is-trial" title="查看或激活授权">
-          <span class="lic-dot"></span>
-          <span id="licenseText">免费试用 · 限3项 · 激活</span>
-        </button>
-        <button type="button" id="themeBtn" class="icon-btn glass" aria-label="切换明暗主题" title="切换明暗主题">
-          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2.8v2.2M12 19v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.8 12H5M19 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"></path>
-          </svg>
-          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"></path>
-          </svg>
-        </button>
-      </div>
-    </nav>
+      </span>
+      <span class="brand-name">ContextPack</span>
+    </div>
+    <div class="mobile-bar-actions">
+      <button type="button" id="mobileLicenseBtn" class="lg-btn lg-btn-clear lg-btn-sm">
+        <span class="status-dot" id="mobileLicenseDot"></span>
+        <span id="mobileLicenseLabel">试用版</span>
+      </button>
+      <button type="button" id="mobileThemeBtn" class="lg-btn lg-btn-icon" aria-label="切换主题">
+        <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+    </div>
   </header>
 
-  <main class="main">
-    <section id="view-workbench" class="view">
-      <div class="hero">
-        <div class="hero-eyebrow"><span class="hero-dot"></span>100% 本地运行 · 零云端上传</div>
-        <h1 class="hero-title">把杂乱文档洗成<br class="hero-br" /><span class="grad">AI 一口吞下的干净语料</span></h1>
-        <p class="hero-sub">批量解析 PDF、Word、Excel、PPT、网页与 Markdown，自动完成中文隐私脱敏与 Token 分片，产出可直接投喂 DeepSeek / Kimi / Cherry Studio / Dify / Obsidian 的 llms-full.txt。</p>
-      </div>
-
-      <section class="glass drop-shell" id="dropShell">
-        <input id="fileInput" type="file" multiple hidden />
-        <div class="drop-inner" id="dropInner" role="button" tabindex="0" aria-label="添加待清洗文件">
-          <div class="drop-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3.5c3.1 3.6 5.3 6.1 5.3 9.1a5.3 5.3 0 1 1-10.6 0c0-3 2.2-5.5 5.3-9.1Z"></path>
-              <path d="M12 16.4v-5.2"></path>
-              <path d="m9.8 13.4 2.2-2.2 2.2 2.2"></path>
+  <!-- 桌面全视口悬浮三岛容器 -->
+  <div class="app-shell">
+    <!-- 左岛：悬浮液态玻璃侧栏 -->
+    <aside class="sidebar lg-surface lg-panel" aria-label="主导航与参数">
+      <div class="sidebar-header">
+        <div class="brand-lockup">
+          <span class="brand-mark lg-icon-lens" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="4" width="11" height="14" rx="2.5"></rect>
+              <path d="M9 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9"></path>
             </svg>
-          </div>
-          <div class="drop-title">拖拽文件到这里，或点击选择文件</div>
-          <div class="drop-sub">支持 PDF / Word / Excel / PPT / HTML / Markdown / TXT · 本地自动识别 UTF-8 / GBK 编码</div>
-          <div class="drop-tags" aria-hidden="true">
-            <span>PDF</span><span>DOCX</span><span>XLSX</span><span>PPTX</span><span>MD</span><span>HTML</span>
+          </span>
+          <div class="brand-text">
+            <span class="brand-name">ContextPack</span>
+            <span class="brand-meta" id="engineStatusMeta">本地离线引擎</span>
           </div>
         </div>
-        <div class="chips-wrap"><div id="fileChips" class="chips"></div></div>
-      </section>
-
-      <div id="trialHint" class="trial-hint" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.6"></path><circle cx="12" cy="16.4" r="0.9" fill="currentColor" stroke="none"></circle>
-        </svg>
-        <span id="trialHintText"></span>
-        <button type="button" class="trial-hint-btn" id="trialHintBtn">立即激活</button>
+        <button type="button" id="themeToggleBtn" class="lg-btn lg-btn-icon" title="切换亮色 / 暗色" aria-label="切换主题">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
       </div>
 
-      <section class="glass url-panel" id="urlPanel">
-        <button type="button" class="url-toggle" id="urlToggle" aria-expanded="false" aria-controls="urlBody">
-          <span class="url-left">
-            <span class="url-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M10 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7l-1.4 1.4"></path>
-                <path d="M14 10.5a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.4-1.4"></path>
+      <!-- GlassTabs：带 Travel 滑动液态玻璃透镜的主导航 -->
+      <nav class="nav-tabs lg-segmented" id="navSegmented" role="tablist" aria-label="功能视图">
+        <div class="lg-lens" id="navLens" aria-hidden="true"></div>
+        <button type="button" class="lg-seg-item is-active" data-view="workspace" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="13" y2="17"></line>
+          </svg>
+          <span>工作台</span>
+          <span class="mono-count" id="navQueueCount">0</span>
+        </button>
+        <button type="button" class="lg-seg-item" data-view="rules" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+          </svg>
+          <span>脱敏词库</span>
+          <span class="mono-count" id="navRulesCount">0</span>
+        </button>
+      </nav>
+
+      <!-- 参数配置：全部采用液态玻璃控件 -->
+      <div class="sidebar-scroll">
+        <section class="param-block">
+          <div class="param-row">
+            <div class="param-label-group">
+              <span class="param-title">中文隐私脱敏</span>
+              <span class="param-desc">内置 6 类规则与自定义词库</span>
+            </div>
+            <!-- GlassSwitch：按压膨胀液滴开关 -->
+            <button type="button" id="piiSwitch" class="lg-switch is-on" role="switch" aria-checked="true" aria-label="开启中文隐私脱敏">
+              <span class="lg-switch-thumb" aria-hidden="true"></span>
+            </button>
+          </div>
+        </section>
+
+        <section class="param-block">
+          <div class="param-head">
+            <span class="param-title">Token 分片</span>
+            <span class="param-mono" id="chunkHintLabel">整份合并</span>
+          </div>
+          <!-- GlassTabs：Token 5 档滑动液态玻璃透镜 -->
+          <div class="chunk-tabs lg-segmented lg-segmented-compact" id="chunkSegmented" role="radiogroup" aria-label="Token 分片大小">
+            <div class="lg-lens" id="chunkLens" aria-hidden="true"></div>
+            <button type="button" class="lg-seg-item is-active" data-chunk="0" role="radio" aria-checked="true">整份</button>
+            <button type="button" class="lg-seg-item" data-chunk="4000" role="radio" aria-checked="false">4K</button>
+            <button type="button" class="lg-seg-item" data-chunk="8000" role="radio" aria-checked="false">8K</button>
+            <button type="button" class="lg-seg-item" data-chunk="16000" role="radio" aria-checked="false">16K</button>
+            <button type="button" class="lg-seg-item" data-chunk="32000" role="radio" aria-checked="false">32K</button>
+          </div>
+        </section>
+
+        <section class="param-block">
+          <button type="button" id="urlToggleBtn" class="url-collapse-btn lg-btn lg-btn-quiet" aria-expanded="false">
+            <span class="url-btn-left">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+              <span>附加网页抓取</span>
+            </span>
+            <span class="url-btn-right">
+              <span class="mono-count" id="urlLineCount">0</span>
+              <svg class="chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
               </svg>
             </span>
-            <span class="url-title">网页 URL 抓取</span>
-            <span class="badge badge-soft">可选</span>
-          </span>
-          <span class="url-right">
-            <span id="urlCount" class="url-count mono">0 行</span>
-            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-          </span>
-        </button>
-        <div class="url-body" id="urlBody">
-          <div class="url-body-inner">
-            <p class="note">本地文件全程 100% 离线处理；仅填写网页 URL 时发起本机直连抓取。</p>
-            <textarea id="urlInput" class="textarea" rows="3" spellcheck="false" placeholder="粘贴需要清洗的网页链接，每行一个（可选）"></textarea>
-          </div>
-        </div>
-      </section>
-
-      <section class="glass config-bar">
-        <div class="cfg-pii">
-          <button type="button" class="switch on" id="piiSwitch" role="switch" aria-checked="true" aria-label="隐私脱敏开关">
-            <span class="switch-knob"></span>
           </button>
-          <div class="cfg-text">
-            <div class="cfg-title">隐私脱敏</div>
-            <div class="cfg-sub">自动覆盖 6 类中文隐私（手机号 / 身份证 / 银行卡 / 邮箱 / IP / API 密钥）＋ 自定义词库</div>
+          <div class="url-panel" id="urlPanel" hidden>
+            <textarea id="urlsInput" class="lg-textarea" rows="4" placeholder="每行粘贴一个 https:// 链接"></textarea>
+            <p class="param-note">仅填写网页时本机直连抓取，本地文件全程离线处理。</p>
           </div>
-        </div>
-
-        <div class="cfg-chunk">
-          <div class="cfg-chunk-head">
-            <div class="cfg-title">Token 分片</div>
-            <div class="cfg-sub" id="chunkHint">合并为单个 llms-full.txt（不切分）</div>
-          </div>
-          <div class="seg" id="chunkSeg" role="tablist" aria-label="Token 分片档位">
-            <span class="lens" aria-hidden="true"></span>
-            <button type="button" class="seg-btn active" data-value="0" role="tab" aria-selected="true">不切分</button>
-            <button type="button" class="seg-btn" data-value="4000" role="tab" aria-selected="false">4K</button>
-            <button type="button" class="seg-btn" data-value="8000" role="tab" aria-selected="false">8K</button>
-            <button type="button" class="seg-btn" data-value="16000" role="tab" aria-selected="false">16K</button>
-            <button type="button" class="seg-btn" data-value="32000" role="tab" aria-selected="false">32K</button>
-          </div>
-        </div>
-
-        <button type="button" id="packBtn" class="btn btn-primary pack-btn">
-          <span class="btn-idle">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3.4c3.2 3.7 5.5 6.3 5.5 9.2a5.5 5.5 0 1 1-11 0c0-2.9 2.3-5.5 5.5-9.2Z"></path>
-              <path d="m9.8 12.6 1.6 1.6 2.8-3.1"></path>
-            </svg>
-            <span>开始本地清洗打包</span>
-          </span>
-          <span class="btn-busy">
-            <span class="droplet-spinner" aria-hidden="true"></span>
-            <span id="packStatus">本地清洗中…</span>
-          </span>
-        </button>
-      </section>
-
-      <section id="resultSection" class="result-section" hidden>
-        <div class="result-head">
-          <div class="result-title-wrap">
-            <span class="result-dot" aria-hidden="true"></span>
-            <h2 class="result-title">清洗打包结果</h2>
-          </div>
-          <span id="resultMeta" class="result-meta mono"></span>
-        </div>
-
-        <div class="stats-grid">
-          <article class="glass stat-card">
-            <div class="stat-top">
-              <span class="stat-label">体积瘦身率</span>
-              <span class="stat-ico green" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 6 6 4-4 8 8"></path><path d="M21 13v4h-4"></path></svg>
-              </span>
-            </div>
-            <div class="stat-value mono" id="statSaved">—</div>
-            <div class="stat-sub" id="statSavedSub">—</div>
-          </article>
-
-          <article class="glass stat-card">
-            <div class="stat-top">
-              <span class="stat-label">有效 Token 数</span>
-              <span class="stat-ico blue" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"></path><path d="m3 12 9 5 9-5"></path><path d="m3 16 9 5 9-5"></path></svg>
-              </span>
-            </div>
-            <div class="stat-value mono" id="statTokens">—</div>
-            <div class="stat-sub" id="statTokensSub">—</div>
-          </article>
-
-          <article class="glass stat-card">
-            <div class="stat-top">
-              <span class="stat-label">处理成功 / 跳过</span>
-              <span class="stat-ico purple" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"></path><circle cx="4" cy="6" r="1" fill="currentColor" stroke="none"></circle><circle cx="4" cy="12" r="1" fill="currentColor" stroke="none"></circle><circle cx="4" cy="18" r="1" fill="currentColor" stroke="none"></circle></svg>
-              </span>
-            </div>
-            <div class="stat-value mono" id="statItems">—</div>
-            <div class="stat-sub" id="statItemsSub">—</div>
-          </article>
-
-          <article class="glass stat-card">
-            <div class="stat-top">
-              <span class="stat-label">隐私脱敏总命中数</span>
-              <span class="stat-ico orange" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2.5"></rect><path d="M8 10V7.5a4 4 0 0 1 8 0V10"></path><circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none"></circle></svg>
-              </span>
-            </div>
-            <div class="stat-value mono" id="statPii">—</div>
-            <div class="pii-pills" id="piiPills"></div>
-          </article>
-        </div>
-
-        <section class="glass items-card">
-          <div class="card-head">
-            <h3>逐文件处理明细</h3>
-            <span class="badge badge-soft" id="itemsBadge">0 项</span>
-          </div>
-          <div id="itemList" class="item-list"></div>
         </section>
-
-        <section class="glass preview-card">
-          <div class="preview-head">
-            <div class="preview-left">
-              <h3 class="preview-title">预览与导出</h3>
-              <div class="seg preview-seg" id="previewSeg" role="tablist" aria-label="预览模式">
-                <span class="lens" aria-hidden="true"></span>
-                <button type="button" class="seg-btn active" data-mode="full" role="tab" aria-selected="true">完整 llms-full.txt</button>
-                <button type="button" class="seg-btn" data-mode="chunks" role="tab" aria-selected="false">分片浏览</button>
-              </div>
-            </div>
-            <div class="preview-actions">
-              <button type="button" class="btn btn-glass btn-sm" id="copyBtn">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"></rect><path d="M5.5 15.5A2.5 2.5 0 0 1 3 13V6.5A3.5 3.5 0 0 1 6.5 3H13a2.5 2.5 0 0 1 2.5 2.5"></path></svg>
-                <span>复制当前内容</span>
-              </button>
-              <button type="button" class="btn btn-glass btn-sm" id="saveTxtBtn">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="m7.5 10.5 4.5 4.5 4.5-4.5"></path><path d="M4 20h16"></path></svg>
-                <span>保存 .txt</span>
-              </button>
-              <button type="button" class="btn btn-tinted btn-sm" id="zipBtn">
-                <span class="btn-idle">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"></rect><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9"></path><path d="M10 13h4"></path></svg>
-                  导出分片 ZIP
-                </span>
-                <span class="btn-busy">
-                  <span class="droplet-spinner" aria-hidden="true"></span>
-                  打包中…
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <div id="chunkBar" class="chunk-bar" hidden>
-            <span class="chunk-label">选择分片</span>
-            <div id="chunkPills" class="chunk-pills"></div>
-          </div>
-
-          <div class="preview-meta">
-            <span id="previewInfo" class="mono"></span>
-            <span id="previewTrunc" class="trunc-note" hidden>预览已截断 · 复制与保存仍为完整内容</span>
-          </div>
-          <pre id="preview" class="preview mono" tabindex="0"></pre>
-        </section>
-      </section>
-    </section>
-
-    <section id="view-rules" class="view" hidden>
-      <div class="hero rules-hero">
-        <div class="hero-eyebrow"><span class="hero-dot"></span>私有规则只保存在本机</div>
-        <h1 class="hero-title">自定义<span class="grad">脱敏词库</span></h1>
-        <p class="hero-sub">把公司名、项目代号、内部人名加入词库，清洗时会优先替换为安全占位符，规则仅保存在本地数据目录。</p>
       </div>
 
-      <section class="glass rules-shell">
-        <form id="addRuleForm" class="add-form" autocomplete="off">
-          <div class="field-wrap">
-            <input id="ruleTerm" class="input" type="text" maxlength="200" placeholder="敏感词或正则表达式" aria-label="敏感词或正则表达式" />
+      <!-- 底部悬浮液态玻璃授权卡 -->
+      <div class="sidebar-footer">
+        <button type="button" id="licenseCardBtn" class="license-pill lg-surface lg-interactive">
+          <div class="license-pill-top">
+            <span class="status-dot" id="licenseDot"></span>
+            <span class="license-title" id="licenseTitle">免费试用版</span>
+            <span class="license-cta" id="licenseActionText">输入卡密</span>
           </div>
-          <div class="field-wrap">
-            <input id="ruleRepl" class="input" type="text" maxlength="120" placeholder="替换为（默认 [已脱敏_自定义]）" aria-label="替换为" />
-          </div>
-          <button type="button" id="addRegexToggle" class="pill-toggle" aria-pressed="false"><span class="pt-dot"></span>正则</button>
-          <button type="submit" class="btn btn-tinted add-btn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-            添加规则
-          </button>
-        </form>
+          <div class="license-sub" id="licenseSub">单次最多处理 3 项，激活后永久离线解锁</div>
+        </button>
+      </div>
+    </aside>
 
-        <div class="rules-toolbar">
-          <div class="rules-meta">
-            共 <b id="rulesCount">0</b> 条规则 · 启用后优先于内置 6 类隐私规则执行
-            <span id="rulesDirty" class="dirty-chip" hidden>未保存</span>
+    <!-- 右侧主工作台（双玻璃岛） -->
+    <main class="main-area" id="workspaceView">
+      <!-- 中岛：文件队列玻璃面板 -->
+      <section class="queue-island lg-surface lg-panel" id="dropZone" aria-label="待清洗文件队列">
+        <header class="island-header">
+          <div class="island-title-wrap">
+            <h2 class="island-title">文件队列</h2>
+            <span class="lg-badge" id="queueCountBadge">0 项</span>
           </div>
-          <button type="button" id="saveRulesBtn" class="btn btn-primary save-btn">
-            <span class="btn-idle">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"></path><path d="M8 4v5h7V4"></path><path d="M8 17h8"></path></svg>
-              保存到本地词库
-            </span>
-            <span class="btn-busy"><span class="droplet-spinner" aria-hidden="true"></span>保存中…</span>
-          </button>
+          <div class="island-actions">
+            <input type="file" id="fileInput" multiple hidden />
+            <button type="button" id="addFilesBtn" class="lg-btn lg-btn-clear lg-btn-sm">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span>添加文件</span>
+            </button>
+            <button type="button" id="clearQueueBtn" class="lg-btn lg-btn-ghost lg-btn-sm" hidden>清空</button>
+          </div>
+        </header>
+
+        <!-- 试用超限提示条（克制琥珀玻璃条） -->
+        <div class="trial-banner lg-glass-amber" id="trialLimitBanner" hidden>
+          <span class="trial-banner-text" id="trialBannerText">免费试用版单次限 3 项</span>
+          <button type="button" id="trialBannerActivateBtn" class="lg-btn lg-btn-clear lg-btn-xs">激活解锁</button>
         </div>
 
-        <div id="rulesList" class="rules-list"></div>
-
-        <div id="rulesEmpty" class="empty">
-          <div class="empty-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4c3.2 3.7 5.5 6.3 5.5 9.2a5.5 5.5 0 1 1-11 0c0-2.9 2.3-5.5 5.5-9.2Z"></path><path d="M9.5 12.8h5"></path></svg>
+        <!-- 队列滚动区 -->
+        <div class="queue-body" id="queueBody">
+          <div class="queue-empty" id="queueEmpty" tabindex="0" role="button" aria-label="拖入文件或点击添加">
+            <div class="empty-lens lg-surface lg-circle-lens" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <div class="empty-title">拖入文档，或点击添加</div>
+            <div class="empty-formats">PDF / DOCX / XLSX / PPTX / MD / TXT / HTML</div>
           </div>
-          <div class="empty-title">还没有自定义脱敏规则</div>
-          <div class="empty-sub">在上方输入敏感词、公司名或正则表达式，点击「添加规则」后再保存到本地词库。</div>
+          <ul class="file-list" id="fileList" hidden></ul>
         </div>
       </section>
-    </section>
 
-    <footer class="foot"><b>ContextPack</b> · 所有清洗、脱敏与打包均在本机完成，不上传任何文件</footer>
-  </main>
-</div>
+      <!-- 右岛：输出预览检查器 + 悬浮液态玻璃操作岛 -->
+      <section class="inspector-island lg-surface lg-panel" aria-label="输出预览与导出">
+        <header class="island-header inspector-header">
+          <div class="metrics-strip" id="metricsStrip">
+            <span class="island-title" id="previewIdleTitle">输出预览</span>
+            <div class="metrics-values" id="metricsValues" hidden>
+              <div class="metric-chip">
+                <span class="metric-k">瘦身率</span>
+                <span class="metric-v accent" id="metricSaved">0%</span>
+                <span class="metric-sub" id="metricBytes">0 B</span>
+              </div>
+              <div class="metric-sep" aria-hidden="true"></div>
+              <div class="metric-chip">
+                <span class="metric-k">Token</span>
+                <span class="metric-v" id="metricTokens">0</span>
+                <span class="metric-sub" id="metricChunks">1 块</span>
+              </div>
+              <div class="metric-sep" aria-hidden="true"></div>
+              <div class="metric-chip">
+                <span class="metric-k">成功 / 跳过</span>
+                <span class="metric-v" id="metricStatus">0 / 0</span>
+              </div>
+              <div class="metric-sep" aria-hidden="true"></div>
+              <div class="metric-chip">
+                <span class="metric-k">脱敏命中</span>
+                <span class="metric-v amber" id="metricPii">0</span>
+              </div>
+            </div>
+          </div>
 
-<div id="enginePill" class="engine-pill is-connecting" role="status" aria-live="polite">
-  <span class="engine-dot"></span>
-  <span id="engineText">本地引擎连接中...</span>
-</div>
+          <div class="preview-controls" id="previewControls" hidden>
+            <div class="lg-segmented lg-segmented-compact" id="previewModeSegmented" role="tablist">
+              <div class="lg-lens" id="previewModeLens" aria-hidden="true"></div>
+              <button type="button" class="lg-seg-item is-active" data-mode="full" role="tab" aria-selected="true">全文</button>
+              <button type="button" class="lg-seg-item" data-mode="chunks" role="tab" aria-selected="false">分片</button>
+            </div>
+            <div class="chunk-pager" id="chunkPager" hidden>
+              <button type="button" id="prevChunkBtn" class="lg-btn lg-btn-icon lg-btn-xs" aria-label="上一分片">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              </button>
+              <span class="pager-text" id="chunkPagerText">1 / 1</span>
+              <button type="button" id="nextChunkBtn" class="lg-btn lg-btn-icon lg-btn-xs" aria-label="下一分片">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+            </div>
+          </div>
+        </header>
 
-<div id="toastHost" class="toast-host" aria-live="polite"></div>
+        <!-- 脱敏命中明细胶囊带（有脱敏时显示） -->
+        <div class="pii-tags-bar" id="piiTagsBar" hidden></div>
 
-<div id="overlay" class="overlay" hidden>
-  <div id="dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
-    <div id="dialogInner" class="dialog-inner"></div>
+        <!-- 全高滚动预览画布（正文滚过底部悬浮玻璃操作岛时产生真实光学模糊与折射） -->
+        <div class="preview-scroll" id="previewScroll">
+          <div class="preview-empty" id="previewEmpty">
+            <div class="empty-lens lg-surface lg-circle-lens" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+            </div>
+            <div class="empty-title">等待本地清洗</div>
+            <div class="empty-desc">在左侧队列添加文件后，点击底部按钮开始打包。</div>
+          </div>
+          <div class="preview-content-wrap" id="previewContentWrap" hidden>
+            <div class="preview-meta-line" id="previewMetaLine"></div>
+            <pre class="preview-code" id="previewCode"></pre>
+          </div>
+        </div>
+
+        <!-- 底部悬浮液态玻璃操作岛（Floating Liquid Glass Dock） -->
+        <div class="floating-dock-wrap">
+          <div class="floating-dock lg-surface lg-dock" role="toolbar" aria-label="清洗与导出操作">
+            <button type="button" id="packBtn" class="lg-btn lg-btn-tinted lg-btn-dock">
+              <span class="btn-spinner" id="packSpinner" hidden aria-hidden="true"></span>
+              <svg id="packIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span id="packBtnText">开始清洗打包</span>
+            </button>
+
+            <div class="dock-export-group" id="dockExportGroup" hidden>
+              <span class="dock-divider" aria-hidden="true"></span>
+              <button type="button" id="copyBtn" class="lg-btn lg-btn-clear lg-btn-dock">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>复制</span>
+              </button>
+              <button type="button" id="saveTxtBtn" class="lg-btn lg-btn-clear lg-btn-dock">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>存为 .txt</span>
+              </button>
+              <button type="button" id="exportZipBtn" class="lg-btn lg-btn-clear lg-btn-dock">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 8v13H3V8"></path>
+                  <path d="M1 3h22v5H1z"></path>
+                  <path d="M10 12h4"></path>
+                </svg>
+                <span>导出 ZIP</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 脱敏词库视图（全液态玻璃卡片） -->
+    <main class="main-area rules-area" id="rulesView" hidden>
+      <section class="rules-island lg-surface lg-panel" aria-label="自定义脱敏词库">
+        <header class="island-header">
+          <div class="island-title-wrap">
+            <h2 class="island-title">自定义脱敏词库</h2>
+            <span class="lg-badge" id="rulesCountBadge">0 条规则</span>
+          </div>
+          <button type="button" id="saveRulesBtn" class="lg-btn lg-btn-tinted lg-btn-sm">保存词库</button>
+        </header>
+
+        <div class="rules-toolbar">
+          <div class="lg-input-wrap">
+            <input type="text" id="newRuleTerm" class="lg-input" placeholder="输入敏感词或正则表达式，例如 华辰智造" />
+          </div>
+          <div class="lg-input-wrap">
+            <input type="text" id="newRuleRepl" class="lg-input" value="[已脱敏_自定义]" placeholder="替换为" />
+          </div>
+          <label class="regex-toggle lg-btn lg-btn-quiet lg-btn-sm">
+            <input type="checkbox" id="newRuleRegex" />
+            <span>正则</span>
+          </label>
+          <button type="button" id="addRuleBtn" class="lg-btn lg-btn-clear lg-btn-sm">添加规则</button>
+        </div>
+
+        <div class="rules-body">
+          <div class="rules-empty" id="rulesEmpty">
+            <div class="empty-title">暂无自定义规则</div>
+            <div class="empty-desc">添加客户名称、项目代号或内部编号后，清洗时将优先于内置规则脱敏。</div>
+          </div>
+          <div class="rules-list" id="rulesList" hidden></div>
+        </div>
+      </section>
+    </main>
   </div>
-</div>
 
-<script>
-(function () {
-  'use strict';
-
-  /* ============================================================
-     Utilities
-     ============================================================ */
-  const $ = function (id) { return document.getElementById(id); };
-  const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-
-  function esc(v) {
-    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
-      return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&#39;';
-    });
-  }
-
-  function reduceMotion() {
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }
-
-  let uidSeq = 0;
-  function uid() {
-    uidSeq += 1;
-    return Date.now().toString(36) + '-' + uidSeq.toString(36) + Math.random().toString(36).slice(2, 6);
-  }
-
-  function fmtBytes(n) {
-    const v = Number(n);
-    if (!isFinite(v) || v <= 0) return '0 B';
-    if (v < 1024) return Math.round(v) + ' B';
-    if (v < 1024 * 1024) return (v / 1024).toFixed(1) + ' KB';
-    if (v < 1024 * 1024 * 1024) return (v / 1048576).toFixed(2) + ' MB';
-    return (v / 1073741824).toFixed(2) + ' GB';
-  }
-
-  function fmtNumber(n) {
-    const v = Number(n);
-    return isFinite(v) ? v.toLocaleString('en-US') : '0';
-  }
-
-  function fmtDate(exp) {
-    const n = Number(exp);
-    if (!isFinite(n) || n <= 0) return '';
-    const ms = n > 1e12 ? n : n * 1000;
-    try { return new Date(ms).toLocaleDateString('zh-CN'); } catch (err) { return ''; }
-  }
-
-  function extractError(data, fallback) {
-    if (!data) return fallback;
-    if (typeof data === 'string') return data;
-    if (typeof data.error === 'string' && data.error) return data.error;
-    if (typeof data.message === 'string' && data.message) return data.message;
-    if (typeof data.detail === 'string' && data.detail) return data.detail;
-    if (Array.isArray(data.detail) && data.detail.length) {
-      const first = data.detail[0];
-      if (first && typeof first.msg === 'string') return first.msg;
-      return String(first);
-    }
-    return fallback;
-  }
-
-  const ICONS = {
-    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>',
-    droplet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.4c3.2 3.7 5.5 6.3 5.5 9.2a5.5 5.5 0 1 1-11 0c0-2.9 2.3-5.5 5.5-9.2Z"></path><path d="m9.8 12.6 1.6 1.6 2.8-3.1"></path></svg>',
-    alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.6"></path><circle cx="12" cy="16.4" r="0.9" fill="currentColor" stroke="none"></circle></svg>',
-    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.2 12.4 2.5 2.5 5.1-5.4"></path></svg>',
-    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2 19 6v5.2c0 4.4-2.8 7.6-7 9.6-4.2-2-7-5.2-7-9.6V6l7-2.8Z"></path><path d="m8.8 12 2.3 2.3 4.2-4.5"></path></svg>',
-    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"></path><path d="M9 7V4.5h6V7"></path><path d="M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12"></path><path d="M10 11v5.5M14 11v5.5"></path></svg>'
-  };
-
-  /* ============================================================
-     State
-     ============================================================ */
-  const state = {
-    apiBase: '',
-    tauriInvoke: null,
-    ready: false,
-    license: { active: false, plan: 'trial', trial_max_items: 3, license_id: null, permanent: false, expires_at: null },
-    rules: [],
-    rulesDirty: false,
-    files: [],
-    enablePii: true,
-    chunkTokens: 0,
-    packing: false,
-    packResult: null,
-    previewMode: 'full',
-    previewChunk: 0,
-    dialogReason: 'manual',
-    dialogTrialMessage: '',
-    addRegex: false,
-    view: 'workbench'
-  };
-
-  const els = {
-    editionBadge: $('editionBadge'),
-    licensePill: $('licensePill'),
-    licenseText: $('licenseText'),
-    themeBtn: $('themeBtn'),
-    navSeg: $('navSeg'),
-    viewWorkbench: $('view-workbench'),
-    viewRules: $('view-rules'),
-    dropShell: $('dropShell'),
-    dropInner: $('dropInner'),
-    fileInput: $('fileInput'),
-    fileChips: $('fileChips'),
-    trialHint: $('trialHint'),
-    trialHintText: $('trialHintText'),
-    trialHintBtn: $('trialHintBtn'),
-    urlPanel: $('urlPanel'),
-    urlToggle: $('urlToggle'),
-    urlInput: $('urlInput'),
-    urlCount: $('urlCount'),
-    piiSwitch: $('piiSwitch'),
-    chunkSeg: $('chunkSeg'),
-    chunkHint: $('chunkHint'),
-    packBtn: $('packBtn'),
-    packStatus: $('packStatus'),
-    resultSection: $('resultSection'),
-    resultMeta: $('resultMeta'),
-    statSaved: $('statSaved'),
-    statSavedSub: $('statSavedSub'),
-    statTokens: $('statTokens'),
-    statTokensSub: $('statTokensSub'),
-    statItems: $('statItems'),
-    statItemsSub: $('statItemsSub'),
-    statPii: $('statPii'),
-    piiPills: $('piiPills'),
-    itemsBadge: $('itemsBadge'),
-    itemList: $('itemList'),
-    previewSeg: $('previewSeg'),
-    copyBtn: $('copyBtn'),
-    saveTxtBtn: $('saveTxtBtn'),
-    zipBtn: $('zipBtn'),
-    chunkBar: $('chunkBar'),
-    chunkPills: $('chunkPills'),
-    previewInfo: $('previewInfo'),
-    previewTrunc: $('previewTrunc'),
-    previewBox: $('preview'),
-    addRuleForm: $('addRuleForm'),
-    ruleTerm: $('ruleTerm'),
-    ruleRepl: $('ruleRepl'),
-    addRegexToggle: $('addRegexToggle'),
-    rulesCount: $('rulesCount'),
-    rulesDirty: $('rulesDirty'),
-    saveRulesBtn: $('saveRulesBtn'),
-    rulesList: $('rulesList'),
-    rulesEmpty: $('rulesEmpty'),
-    enginePill: $('enginePill'),
-    engineText: $('engineText'),
-    toastHost: $('toastHost'),
-    overlay: $('overlay'),
-    dialog: $('dialog'),
-    dialogInner: $('dialogInner')
-  };
-
-  /* ============================================================
-     Toasts
-     ============================================================ */
-  function toast(message, type) {
-    const kind = type === 'success' || type === 'error' ? type : 'info';
-    const node = document.createElement('div');
-    node.className = 'toast is-' + kind;
-    node.setAttribute('role', 'status');
-
-    const icon = document.createElement('span');
-    icon.innerHTML = kind === 'success' ? ICONS.check : kind === 'error' ? ICONS.alert : ICONS.droplet;
-    icon.style.display = 'inline-flex';
-    node.appendChild(icon);
-
-    const text = document.createElement('span');
-    text.textContent = String(message == null ? '' : message);
-    node.appendChild(text);
-
-    while (els.toastHost.children.length >= 3) {
-      els.toastHost.removeChild(els.toastHost.firstChild);
-    }
-    els.toastHost.appendChild(node);
-
-    const ttl = kind === 'error' ? 4600 : 3200;
-    const kill = function () {
-      if (!node.parentNode) return;
-      node.classList.add('out');
-      setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 280);
-    };
-    const timer = setTimeout(kill, ttl);
-    node.addEventListener('click', function () { clearTimeout(timer); kill(); });
-  }
-
-  /* ============================================================
-     Segmented travel lens
-     ============================================================ */
-  const segs = [];
-
-  function positionSegLens(seg, btn, animate) {
-    const lens = seg && seg.querySelector('.lens');
-    if (!lens || !btn) return;
-    const w = btn.offsetWidth;
-    const x = btn.offsetLeft;
-    if (!w) return;
-    if (!animate) {
-      lens.style.transition = 'none';
-      lens.style.width = w + 'px';
-      lens.style.transform = 'translateX(' + x + 'px)';
-      void lens.offsetWidth;
-      lens.style.transition = '';
-      return;
-    }
-    lens.style.width = w + 'px';
-    lens.style.transform = 'translateX(' + x + 'px)';
-    if (!reduceMotion()) {
-      lens.classList.add('wobble');
-      clearTimeout(lens.__wobbleTimer);
-      lens.__wobbleTimer = setTimeout(function () { lens.classList.remove('wobble'); }, 560);
-    }
-  }
-
-  function setSegActive(seg, btn, animate) {
-    if (!seg || !btn) return;
-    seg.querySelectorAll('.seg-btn').forEach(function (b) {
-      const on = b === btn;
-      b.classList.toggle('active', on);
-      if (b.hasAttribute('role')) b.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-    positionSegLens(seg, btn, animate !== false);
-  }
-
-  function setupSeg(seg, onSelect) {
-    segs.push(seg);
-    seg.addEventListener('click', function (e) {
-      const btn = e.target.closest('.seg-btn');
-      if (!btn || !seg.contains(btn) || btn.classList.contains('active')) return;
-      onSelect(btn);
-    });
-  }
-
-  function syncLenses() {
-    [els.navSeg, els.chunkSeg].forEach(function (seg) {
-      if (!seg || !seg.offsetWidth) return;
-      const active = seg.querySelector('.seg-btn.active');
-      if (active) positionSegLens(seg, active, false);
-    });
-    if (!els.resultSection.hidden) {
-      const active = els.previewSeg.querySelector('.seg-btn.active');
-      if (active) positionSegLens(els.previewSeg, active, false);
-    }
-  }
-
-  /* ============================================================
-     View switching
-     ============================================================ */
-  function switchView(view) {
-    state.view = view === 'rules' ? 'rules' : 'workbench';
-    els.viewWorkbench.hidden = state.view !== 'workbench';
-    els.viewRules.hidden = state.view !== 'rules';
-    const shown = state.view === 'workbench' ? els.viewWorkbench : els.viewRules;
-    if (!reduceMotion()) {
-      shown.classList.remove('view-in');
-      void shown.offsetWidth;
-      shown.classList.add('view-in');
-    }
-    if (state.view === 'workbench') {
-      requestAnimationFrame(function () {
-        const c = els.chunkSeg.querySelector('.seg-btn.active');
-        if (c) positionSegLens(els.chunkSeg, c, false);
-        if (!els.resultSection.hidden) {
-          const p = els.previewSeg.querySelector('.seg-btn.active');
-          if (p) positionSegLens(els.previewSeg, p, false);
-        }
-      });
-    }
-    try { window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }); } catch (err) { window.scrollTo(0, 0); }
-  }
-
-  /* ============================================================
-     License pill & trial hint
-     ============================================================ */
-  function renderLicensePill() {
-    const lic = state.license || {};
-    const active = !!lic.active;
-    els.licensePill.classList.toggle('is-active', active);
-    els.licensePill.classList.toggle('is-trial', !active);
-    if (active) {
-      const planName = lic.plan === 'pro' ? 'Pro 正式版' : '早鸟正式版';
-      els.licenseText.textContent = planName + ' · 已解锁';
-    } else {
-      const max = Number(lic.trial_max_items) || 3;
-      els.licenseText.textContent = '免费试用 · 限' + max + '项 · 激活';
-    }
-  }
-
-  function updateTrialHint() {
-    const lic = state.license || {};
-    const active = !!lic.active;
-    const max = Number(lic.trial_max_items) || 3;
-    const urlLines = els.urlInput.value.split(/\r?\n/).filter(function (s) { return s.trim().length > 0; }).length;
-    els.urlCount.textContent = urlLines + ' 行';
-    const total = state.files.length + urlLines;
-    if (!active && total > max) {
-      els.trialHint.hidden = false;
-      els.trialHintText.textContent = '当前已选 ' + total + ' 项（文件与网页），免费试用版单次最多处理 ' + max + ' 项。激活早鸟卡密即可无限批量清洗。';
-    } else {
-      els.trialHint.hidden = true;
-    }
-  }
-
-  /* ============================================================
-     File chips
-     ============================================================ */
-  const EXT_CLASS = {
-    pdf: 't-pdf', doc: 't-doc', docx: 't-doc', xls: 't-xls', xlsx: 't-xls',
-    ppt: 't-ppt', pptx: 't-ppt', md: 't-md', markdown: 't-md',
-    html: 't-html', htm: 't-html', txt: 't-txt', csv: 't-xls', json: 't-md'
-  };
-
-  function fileExt(name) {
-    const s = String(name || '');
-    const i = s.lastIndexOf('.');
-    return i > 0 ? s.slice(i + 1).toLowerCase() : '';
-  }
-
-  function renderChips() {
-    const has = state.files.length > 0;
-    els.dropShell.classList.toggle('has-files', has);
-    if (!has) {
-      els.fileChips.innerHTML = '';
-      updateTrialHint();
-      return;
-    }
-    els.fileChips.innerHTML = state.files.map(function (entry) {
-      const f = entry.file;
-      const ext = fileExt(f.name);
-      const label = (ext || 'FILE').toUpperCase().slice(0, 4);
-      const cls = EXT_CLASS[ext] || 't-other';
-      return '<span class="chip">' +
-        '<span class="chip-badge ' + cls + '">' + esc(label) + '</span>' +
-        '<span class="chip-name" title="' + esc(f.name) + '">' + esc(f.name) + '</span>' +
-        '<span class="chip-size">' + esc(fmtBytes(f.size)) + '</span>' +
-        '<button type="button" class="chip-x" data-remove="' + esc(entry.id) + '" aria-label="移除 ' + esc(f.name) + '" title="移除">' + ICONS.x + '</button>' +
-      '</span>';
-    }).join('') + '<button type="button" class="chip-clear" data-clear="1">清空全部</button>';
-    updateTrialHint();
-  }
-
-  function addFiles(fileList) {
-    const incoming = Array.from(fileList || []);
-    if (!incoming.length) return;
-    let added = 0;
-    incoming.forEach(function (f) {
-      if (f && typeof f.name === 'string') {
-        state.files.push({ id: 'f_' + uid(), file: f });
-        added += 1;
-      }
-    });
-    renderChips();
-    if (added > 0) toast('已添加 ' + added + ' 个文件', 'info');
-  }
-
-  function hasFiles(e) {
-    if (!e.dataTransfer) return false;
-    const types = e.dataTransfer.types;
-    if (!types) return false;
-    return Array.prototype.indexOf.call(types, 'Files') !== -1;
-  }
-
-  /* ============================================================
-     Chunk hint & PII labels
-     ============================================================ */
-  const CHUNK_HINTS = {
-    '0': '合并为单个 llms-full.txt（不切分）',
-    '4000': '4,000 Token / 片 · 适配 Dify / RAG',
-    '8000': '8,000 Token / 片 · 适配 Cherry Studio',
-    '16000': '16,000 Token / 片 · 中长上下文',
-    '32000': '32,000 Token / 片 · 长上下文模型'
-  };
-
-  function updateChunkHint() {
-    els.chunkHint.textContent = CHUNK_HINTS[String(state.chunkTokens)] || CHUNK_HINTS['0'];
-  }
-
-  const PII_BASE_LABELS = {
-    api_key: 'API 密钥', email: '邮箱', cn_id_card: '身份证',
-    bank_card: '银行卡', cn_mobile: '手机号', ipv4: 'IPv4'
-  };
-
-  function piiLabel(key) {
-    const k = String(key || '');
-    if (PII_BASE_LABELS[k]) return PII_BASE_LABELS[k];
-    if (k.indexOf('custom_regex:') === 0) return '正则 · ' + k.slice(13);
-    if (k.indexOf('custom:') === 0) return '自定义 · ' + k.slice(7);
-    return k || '其他';
-  }
-
-  /* ============================================================
-     Packing & results
-     ============================================================ */
-  const PACK_STATUS = ['本地清洗中…', '解析文档结构…', '剥离冗余格式…', '中文隐私脱敏…', '编排 Token 分片…'];
-  let packStatusTimer = null;
-
-  function setPacking(on) {
-    state.packing = !!on;
-    els.packBtn.classList.toggle('is-loading', !!on);
-    els.packBtn.disabled = !!on;
-    els.packBtn.setAttribute('aria-busy', on ? 'true' : 'false');
-    clearInterval(packStatusTimer);
-    packStatusTimer = null;
-    if (on) {
-      let i = 0;
-      els.packStatus.textContent = PACK_STATUS[0];
-      if (!reduceMotion()) {
-        packStatusTimer = setInterval(function () {
-          i = (i + 1) % PACK_STATUS.length;
-          els.packStatus.textContent = PACK_STATUS[i];
-        }, 1400);
-      }
-    }
-  }
-
-  async function runPack() {
-    if (state.packing) return;
-    if (!state.ready) { toast('本地引擎连接中，请稍候再试', 'info'); return; }
-    const urls = els.urlInput.value.trim();
-    if (!state.files.length && !urls) {
-      toast('请先添加文件或填写网页 URL', 'error');
-      return;
-    }
-    setPacking(true);
-    const fd = new FormData();
-    state.files.forEach(function (entry) { fd.append('files', entry.file, entry.file.name); });
-    fd.append('urls', urls);
-    fd.append('enable_pii', state.enablePii ? 'true' : 'false');
-    fd.append('chunk_tokens', String(state.chunkTokens));
-    try {
-      const res = await fetch(state.apiBase + '/api/pack', { method: 'POST', body: fd });
-      if (res.status === 402) {
-        let data = null;
-        try { data = await res.json(); } catch (err) {}
-        const msg = extractError(data, '免费试用版单次最多处理 3 个文件/网页');
-        openDialog('trial-limit', msg);
-        return;
-      }
-      if (!res.ok) {
-        let data = null;
-        try { data = await res.json(); } catch (err) {}
-        toast(extractError(data, '打包失败（HTTP ' + res.status + '）'), 'error');
-        return;
-      }
-      const data = await res.json();
-      state.packResult = data;
-      if (data && data.license && typeof data.license === 'object') {
-        state.license = Object.assign({ active: false, plan: 'trial', trial_max_items: 3 }, data.license);
-        renderLicensePill();
-        updateTrialHint();
-      }
-      renderResults(data);
-      const s = data.summary || {};
-      toast('打包完成：成功 ' + (Number(s.succeeded) || 0) + ' 项，跳过 ' + (Number(s.failed) || 0) + ' 项', 'success');
-      setTimeout(function () {
-        try { els.resultSection.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }); } catch (err) {}
-      }, 80);
-    } catch (err) {
-      toast('无法连接本地引擎：' + (err && err.message ? err.message : '请求失败'), 'error');
-    } finally {
-      setPacking(false);
-    }
-  }
-
-  function setText(el, text) { if (el) el.textContent = String(text == null ? '' : text); }
-
-  function animateStats() {
-    if (reduceMotion()) return;
-    [els.statSaved, els.statTokens, els.statItems, els.statPii].forEach(function (el, i) {
-      if (!el || typeof el.animate !== 'function') return;
-      try {
-        el.animate(
-          [
-            { filter: 'blur(6px)', opacity: 0 },
-            { filter: 'blur(0px)', opacity: 1 }
-          ],
-          { duration: 350, delay: i * 35, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }
-        );
-      } catch (err) {}
-    });
-  }
-
-  function renderResults(data) {
-    const s = data.summary || {};
-    const items = Array.isArray(data.items) ? data.items : [];
-    const pii = s.pii_redacted && typeof s.pii_redacted === 'object' ? s.pii_redacted : {};
-    const entries = Object.keys(pii).map(function (k) { return [k, Number(pii[k]) || 0]; })
-      .filter(function (pair) { return pair[1] > 0; })
-      .sort(function (a, b) { return b[1] - a[1]; });
-    const totalHits = entries.reduce(function (acc, pair) { return acc + pair[1]; }, 0);
-    const succeeded = Number(s.succeeded) || 0;
-    const failed = Number(s.failed) || 0;
-    const total = Number(s.total_items) || items.length;
-    const chunkCount = Number(s.chunk_count) || 0;
-
-    setText(els.statSaved, (Number(s.size_reduction_pct) || 0) + '%');
-    setText(els.statSavedSub, fmtBytes(s.raw_bytes) + ' → ' + fmtBytes(s.clean_bytes));
-    setText(els.statTokens, fmtNumber(s.total_tokens));
-    setText(els.statTokensSub, chunkCount > 1 ? '已切分为 ' + chunkCount + ' 个分片' : '合并为单个 llms-full.txt');
-    setText(els.statItems, succeeded + ' / ' + failed);
-    setText(els.statItemsSub, failed === 0 ? '共 ' + total + ' 项 · 全部成功' : '共 ' + total + ' 项 · 跳过 ' + failed + ' 项');
-    setText(els.statPii, fmtNumber(totalHits));
-
-    if (entries.length) {
-      els.piiPills.innerHTML = entries.map(function (pair) {
-        return '<span class="badge badge-pii">' + esc(piiLabel(pair[0])) + ' <b>' + esc(pair[1]) + '</b></span>';
-      }).join('');
-    } else {
-      els.piiPills.innerHTML = '<span class="pii-none">全部干净，未命中隐私项</span>';
-    }
-
-    els.itemList.innerHTML = items.map(function (it) {
-      const ok = it.status === 'ok';
-      const kindLabel = it.kind === 'url' ? '网页' : '文件';
-      const hits = it.pii_hits && typeof it.pii_hits === 'object' ? it.pii_hits : {};
-      const hitCount = Object.keys(hits).reduce(function (acc, k) { return acc + (Number(hits[k]) || 0); }, 0);
-      let sub = '<span class="badge badge-soft badge-kind">' + esc(kindLabel) + '</span>';
-      if (ok) {
-        if (hitCount > 0) sub += '<span class="item-pii">脱敏 ' + esc(hitCount) + ' 处</span>';
-      } else {
-        sub += '<span class="item-error">' + esc(it.error || '解析失败，已跳过') + '</span>';
-      }
-      return '<div class="item-row' + (ok ? '' : ' is-fail') + '">' +
-        '<span class="badge ' + (ok ? 'badge-ok' : 'badge-skip') + '">' + (ok ? '成功' : '跳过') + '</span>' +
-        '<div class="item-main">' +
-          '<div class="item-name" title="' + esc(it.source) + '">' + esc(it.source) + '</div>' +
-          '<div class="item-sub">' + sub + '</div>' +
-        '</div>' +
-        '<div class="item-metrics">' +
-          '<span class="item-size mono">' + (ok ? esc(fmtBytes(it.raw_bytes)) + ' → ' + esc(fmtBytes(it.clean_bytes)) : '—') + '</span>' +
-          '<span class="item-tokens mono">' + (ok ? esc(fmtNumber(it.tokens)) + ' tok' : '未产出') + '</span>' +
-        '</div>' +
-      '</div>';
-    }).join('');
-
-    setText(els.itemsBadge, succeeded + ' 成功 · ' + failed + ' 跳过');
-    setText(els.resultMeta, total + ' 项 · ' + chunkCount + ' 片');
-
-    state.previewMode = 'full';
-    state.previewChunk = 0;
-    els.resultSection.hidden = false;
-    const fullBtn = els.previewSeg.querySelector('[data-mode="full"]');
-    if (fullBtn) setSegActive(els.previewSeg, fullBtn, false);
-    els.resultSection.classList.remove('reveal');
-    void els.resultSection.offsetWidth;
-    els.resultSection.classList.add('reveal');
-    requestAnimationFrame(function () {
-      const p = els.previewSeg.querySelector('.seg-btn.active');
-      if (p) positionSegLens(els.previewSeg, p, false);
-    });
-    renderPreview();
-    animateStats();
-  }
-
-  /* ============================================================
-     Preview / copy / save / zip
-     ============================================================ */
-  function getCurrentContent() {
-    const res = state.packResult || {};
-    const full = typeof res.llms_full_txt === 'string' ? res.llms_full_txt : '';
-    const chunks = Array.isArray(res.chunks) ? res.chunks : [];
-    if (state.previewMode === 'chunks') {
-      if (!chunks.length) return { content: '', name: 'chunk.txt', label: '分片浏览', chunkIdx: 0, chunks: chunks };
-      const idx = Math.max(0, Math.min(state.previewChunk, chunks.length - 1));
-      return {
-        content: chunks[idx] || '',
-        name: 'chunk-' + (idx + 1) + '-of-' + chunks.length + '.txt',
-        label: 'Chunk ' + (idx + 1) + '/' + chunks.length,
-        chunkIdx: idx,
-        chunks: chunks
-      };
-    }
-    return { content: full, name: 'llms-full.txt', label: '完整 llms-full.txt', chunkIdx: 0, chunks: chunks };
-  }
-
-  function renderPreview() {
-    const res = state.packResult;
-    if (!res) return;
-    const chunks = Array.isArray(res.chunks) ? res.chunks : [];
-    if (state.previewMode === 'chunks') {
-      if (!chunks.length) state.previewChunk = 0;
-      else state.previewChunk = Math.max(0, Math.min(state.previewChunk, chunks.length - 1));
-    }
-    const showChunks = state.previewMode === 'chunks' && chunks.length > 0;
-    els.chunkBar.hidden = !showChunks;
-    if (showChunks) {
-      els.chunkPills.innerHTML = chunks.map(function (_, i) {
-        return '<button type="button" class="chunk-pill' + (i === state.previewChunk ? ' active' : '') + '" data-chunk="' + i + '">Chunk ' + (i + 1) + '/' + chunks.length + '</button>';
-      }).join('');
-    }
-    const cur = getCurrentContent();
-    const content = cur.content || '';
-    const MAX_PREVIEW = 80000;
-    const truncated = content.length > MAX_PREVIEW;
-    els.previewBox.textContent = content
-      ? (truncated ? content.slice(0, MAX_PREVIEW) + '\n\n……' : content)
-      : '（暂无可预览内容）';
-    els.previewTrunc.hidden = !truncated;
-    const meta = Array.isArray(res.chunk_meta) ? res.chunk_meta : [];
-    const lines = content ? content.split('\n').length : 0;
-    let info = cur.label + ' · ' + fmtNumber(content.length) + ' 字符 · ' + fmtNumber(lines) + ' 行';
-    if (state.previewMode === 'chunks' && meta[cur.chunkIdx] && isFinite(Number(meta[cur.chunkIdx].tokens))) {
-      info += ' · ' + fmtNumber(meta[cur.chunkIdx].tokens) + ' tok';
-    } else if (state.previewMode === 'full' && res.summary && Number(res.summary.total_tokens)) {
-      info += ' · ' + fmtNumber(res.summary.total_tokens) + ' tok';
-    }
-    els.previewInfo.textContent = info;
-    els.previewBox.scrollTop = 0;
-  }
-
-  async function copyText(text) {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-    } catch (err) {}
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '-1000px';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      ta.setSelectionRange(0, ta.value.length);
-      const ok = document.execCommand('copy');
-      ta.remove();
-      return ok;
-    } catch (err) {
-      return false;
-    }
-  }
-
-  function bytesToBase64(bytes) {
-    let binary = '';
-    const chunk = 0x8000;
-    for (let i = 0; i < bytes.length; i += chunk) {
-      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-    }
-    return btoa(binary);
-  }
-
-  function utf8ToBase64(str) {
-    return bytesToBase64(new TextEncoder().encode(String(str)));
-  }
-
-  function downloadBlob(blob, filename) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-  }
-
-  async function handleCopy() {
-    const cur = getCurrentContent();
-    if (!cur.content) { toast('当前没有可复制的内容', 'info'); return; }
-    const ok = await copyText(cur.content);
-    if (!ok) { toast('复制失败，请手动选中预览内容复制', 'error'); return; }
-    const label = els.copyBtn.querySelector('span');
-    if (label) {
-      label.textContent = '已复制';
-      clearTimeout(handleCopy._t);
-      handleCopy._t = setTimeout(function () { label.textContent = '复制当前内容'; }, 1500);
-    }
-    toast('已复制当前内容', 'success');
-  }
-
-  async function handleSaveTxt() {
-    const cur = getCurrentContent();
-    if (!cur.content) { toast('当前没有可保存的内容', 'info'); return; }
-    if (els.saveTxtBtn.disabled) return;
-    els.saveTxtBtn.disabled = true;
-    try {
-      if (typeof state.tauriInvoke === 'function') {
-        await state.tauriInvoke('save_export_file', {
-          defaultName: cur.name,
-          base64Content: utf8ToBase64(cur.content)
-        });
-        toast('已保存 ' + cur.name, 'success');
-      } else {
-        downloadBlob(new Blob([cur.content], { type: 'text/plain;charset=utf-8' }), cur.name);
-        toast('已开始下载 ' + cur.name, 'success');
-      }
-    } catch (err) {
-      toast('保存失败：' + (err && err.message ? err.message : '未知错误'), 'error');
-    } finally {
-      els.saveTxtBtn.disabled = false;
-    }
-  }
-
-  async function handleExportZip() {
-    const res = state.packResult;
-    if (!res) { toast('请先完成一次清洗打包', 'info'); return; }
-    if (els.zipBtn.classList.contains('is-loading')) return;
-    els.zipBtn.classList.add('is-loading');
-    els.zipBtn.disabled = true;
-    try {
-      const chunks = Array.isArray(res.chunks) ? res.chunks : [];
-      const resp = await fetch(state.apiBase + '/api/export/zip', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          llms_full_txt: typeof res.llms_full_txt === 'string' ? res.llms_full_txt : '',
-          chunks: chunks,
-          summary: res.summary || {},
-          prefix: 'contextpack'
-        })
-      });
-      if (!resp.ok) {
-        let data = null;
-        try { data = await resp.json(); } catch (err) {}
-        throw new Error(extractError(data, '导出失败（HTTP ' + resp.status + '）'));
-      }
-      const buf = await resp.arrayBuffer();
-      const filename = 'contextpack-export.zip';
-      if (typeof state.tauriInvoke === 'function') {
-        await state.tauriInvoke('save_export_file', {
-          defaultName: filename,
-          base64Content: bytesToBase64(new Uint8Array(buf))
-        });
-        toast('已保存分片 ZIP', 'success');
-      } else {
-        downloadBlob(new Blob([buf], { type: 'application/zip' }), filename);
-        toast('已开始下载分片 ZIP', 'success');
-      }
-    } catch (err) {
-      toast('导出失败：' + (err && err.message ? err.message : '无法连接本地引擎'), 'error');
-    } finally {
-      els.zipBtn.classList.remove('is-loading');
-      els.zipBtn.disabled = false;
-    }
-  }
-
-  /* ============================================================
-     Custom redaction rules
-     ============================================================ */
-  function updateRulesMeta() {
-    els.rulesCount.textContent = String(state.rules.length);
-    els.rulesDirty.hidden = !state.rulesDirty;
-    els.rulesEmpty.hidden = state.rules.length > 0;
-    els.rulesList.hidden = state.rules.length === 0;
-  }
-
-  function renderRules() {
-    els.rulesList.innerHTML = state.rules.map(function (r) {
-      const isRegex = !!r.is_regex;
-      const enabled = r.enabled !== false;
-      const replText = r.replacement === '' || r.replacement == null ? '（替换为空）' : r.replacement;
-      return '<div class="rule-row' + (enabled ? '' : ' off') + '" data-id="' + esc(r.id) + '">' +
-        '<button type="button" class="switch sm' + (enabled ? ' on' : '') + '" data-act="enabled" role="switch" aria-checked="' + (enabled ? 'true' : 'false') + '" aria-label="启用或停用规则">' +
-          '<span class="switch-knob"></span>' +
-        '</button>' +
-        '<div class="rule-main">' +
-          '<div class="rule-term-line">' +
-            '<span class="rule-badge ' + (isRegex ? 'badge-regex' : 'badge-term') + '">' + (isRegex ? '正则' : '词') + '</span>' +
-            '<code class="rule-term">' + esc(r.term) + '</code>' +
-          '</div>' +
-          '<div class="rule-repl-line"><span class="repl-arrow">→</span><span class="rule-repl">' + esc(replText) + '</span></div>' +
-        '</div>' +
-        '<div class="rule-actions">' +
-          '<button type="button" class="pill-toggle' + (isRegex ? ' active' : '') + '" data-act="regex" aria-pressed="' + (isRegex ? 'true' : 'false') + '"><span class="pt-dot"></span>正则</button>' +
-          '<button type="button" class="icon-danger" data-act="delete" aria-label="删除规则" title="删除规则">' + ICONS.trash + '</button>' +
-        '</div>' +
-      '</div>';
-    }).join('');
-    updateRulesMeta();
-  }
-
-  function markRulesDirty() {
-    state.rulesDirty = true;
-    updateRulesMeta();
-  }
-
-  async function saveRules() {
-    if (!state.ready) { toast('本地引擎尚未就绪，请稍候再试', 'info'); return; }
-    if (els.saveRulesBtn.classList.contains('is-loading')) return;
-    els.saveRulesBtn.classList.add('is-loading');
-    els.saveRulesBtn.disabled = true;
-    try {
-      const res = await fetch(state.apiBase + '/api/redact/rules', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rules: state.rules })
-      });
-      let data = null;
-      try { data = await res.json(); } catch (err) {}
-      if (!res.ok) {
-        toast(extractError(data, '保存失败（HTTP ' + res.status + '）'), 'error');
-        return;
-      }
-      if (data && Array.isArray(data.rules)) state.rules = data.rules;
-      state.rulesDirty = false;
-      renderRules();
-      toast('已保存到本地词库', 'success');
-    } catch (err) {
-      toast('保存失败：无法连接本地引擎', 'error');
-    } finally {
-      els.saveRulesBtn.classList.remove('is-loading');
-      els.saveRulesBtn.disabled = false;
-    }
-  }
-
-  /* ============================================================
-     Engine bootstrap (Tauri sidecar / browser direct)
-     ============================================================ */
-  let engineGen = 0;
-
-  function setEngineState(kind, text) {
-    els.enginePill.classList.remove('is-connecting', 'is-ready', 'is-error', 'is-done');
-    els.enginePill.classList.add('is-' + kind);
-    els.engineText.textContent = text;
-  }
-
-  async function loadLicense() {
-    try {
-      const res = await fetch(state.apiBase + '/api/license', { cache: 'no-store' });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data && typeof data === 'object') {
-        state.license = Object.assign({ active: false, plan: 'trial', trial_max_items: 3 }, data);
-        renderLicensePill();
-        updateTrialHint();
-      }
-    } catch (err) {}
-  }
-
-  async function loadRules() {
-    try {
-      const res = await fetch(state.apiBase + '/api/redact/rules', { cache: 'no-store' });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (state.rulesDirty) return;
-      state.rules = data && Array.isArray(data.rules) ? data.rules : [];
-      renderRules();
-    } catch (err) {}
-  }
-
-  async function initEngine() {
-    const gen = ++engineGen;
-    state.ready = false;
-    setEngineState('connecting', '本地引擎连接中...');
-
-    const tauri = window.__TAURI__;
-    const invoke = tauri && tauri.core && typeof tauri.core.invoke === 'function'
-      ? tauri.core.invoke.bind(tauri.core)
-      : null;
-    state.tauriInvoke = invoke;
-    els.editionBadge.textContent = invoke ? '桌面版' : '本地版';
-
-    let base = '';
-    if (invoke) {
-      for (let i = 0; i < 40; i++) {
-        if (gen !== engineGen) return;
-        try {
-          const res = await invoke('get_api_base');
-          let candidate = '';
-          if (typeof res === 'string') candidate = res;
-          else if (res && typeof res === 'object') candidate = res.base || res.url || res.api_base || '';
-          candidate = String(candidate || '').trim().replace(/\/+$/, '');
-          if (/^https?:\/\//i.test(candidate)) { base = candidate; break; }
-        } catch (err) {}
-        await sleep(250);
-      }
-    }
-    if (gen !== engineGen) return;
-    state.apiBase = base;
-
-    let healthy = false;
-    for (let i = 0; i < 30; i++) {
-      if (gen !== engineGen) return;
-      try {
-        const url = base ? base + '/api/health' : '/api/health';
-        const controller = new AbortController();
-        const timer = setTimeout(function () { controller.abort(); }, 2200);
-        try {
-          const r = await fetch(url, { cache: 'no-store', signal: controller.signal });
-          if (r.ok) healthy = true;
-        } finally {
-          clearTimeout(timer);
-        }
-        if (healthy) break;
-      } catch (err) {}
-      await sleep(350);
-    }
-    if (gen !== engineGen) return;
-    if (!healthy) {
-      state.ready = false;
-      setEngineState('error', '本地引擎连接失败 · 点击重试');
-      return;
-    }
-
-    state.ready = true;
-    setEngineState('ready', '本地引擎已就绪');
-    setTimeout(function () {
-      if (gen === engineGen && state.ready) els.enginePill.classList.add('is-done');
-    }, 1200);
-
-    await Promise.allSettled([loadLicense(), loadRules()]);
-  }
-
-  /* ============================================================
-     Activation dialog
-     ============================================================ */
-  function openDialog(reason, message) {
-    if (!state.ready) { toast('本地引擎连接中，请稍候再试', 'info'); return; }
-    state.dialogReason = reason || 'manual';
-    state.dialogTrialMessage = message || '';
-    renderDialog();
-    els.overlay.hidden = false;
-    els.overlay.classList.remove('is-open');
-    void els.overlay.offsetWidth;
-    els.overlay.classList.add('is-open');
-    document.body.classList.add('modal-open');
-    setTimeout(function () {
-      const input = document.getElementById('licenseInput');
-      if (input) { input.focus(); return; }
-      const closeBtn = document.getElementById('dlgClose');
-      if (closeBtn) closeBtn.focus();
-    }, 160);
-  }
-
-  function closeDialog() {
-    if (els.overlay.hidden) return;
-    els.overlay.classList.remove('is-open');
-    document.body.classList.remove('modal-open');
-    setTimeout(function () {
-      if (!els.overlay.classList.contains('is-open')) {
-        els.overlay.hidden = true;
-        els.dialog.classList.remove('shake');
-      }
-    }, 240);
-  }
-
-  function showDialogError(msg) {
-    const box = document.getElementById('dlgError');
-    const txt = document.getElementById('dlgErrorText');
-    if (!box || !txt) { toast(msg, 'error'); return; }
-    txt.textContent = String(msg == null ? '操作失败，请重试' : msg);
-    box.classList.add('show');
-  }
-
-  function hideDialogError() {
-    const box = document.getElementById('dlgError');
-    if (box) box.classList.remove('show');
-  }
-
-  function shakeDialog() {
-    if (reduceMotion()) return;
-    els.dialog.classList.remove('shake');
-    void els.dialog.offsetWidth;
-    els.dialog.classList.add('shake');
-    clearTimeout(shakeDialog._t);
-    shakeDialog._t = setTimeout(function () { els.dialog.classList.remove('shake'); }, 520);
-  }
-
-  function renderDialog() {
-    const lic = state.license || {};
-    if (lic.active) renderDialogActive();
-    else renderDialogInactive();
-  }
-
-  function renderDialogInactive() {
-    els.dialogInner.innerHTML =
-      '<div class="dlg-head">' +
-        '<div class="dlg-icon">' + ICONS.droplet + '</div>' +
-        '<h2 class="dlg-title" id="dlgTitle">激活 ContextPack 早鸟版</h2>' +
-        '<p class="dlg-sub">一次激活，永久离线解锁无限批量清洗、自定义词库与纯净导出</p>' +
-      '</div>' +
-      '<div class="dlg-notice" id="trialNotice">' + ICONS.alert + '<span id="trialNoticeText"></span></div>' +
-      '<form id="activateForm" class="dlg-form" novalidate>' +
-        '<div class="field-wrap dlg-field" id="keyWrap">' +
-          '<input id="licenseInput" class="dlg-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="粘贴 CP1-... 卡密" aria-label="卡密" />' +
-          '<button type="button" id="clearKey" class="clear-key" aria-label="清除卡密" title="清除"><span class="clear-drop" aria-hidden="true">×</span></button>' +
-        '</div>' +
-        '<div class="dlg-error" id="dlgError" role="alert">' + ICONS.alert + '<span id="dlgErrorText"></span></div>' +
-        '<div class="dlg-actions">' +
-          '<button type="button" class="btn btn-glass dlg-btn" id="dlgCancel">暂不激活</button>' +
-          '<button type="submit" class="btn btn-primary dlg-btn" id="dlgActivate">' +
-            '<span class="btn-idle">立即激活</span>' +
-            '<span class="btn-busy"><span class="droplet-spinner" aria-hidden="true"></span>校验中…</span>' +
-          '</button>' +
-        '</div>' +
-      '</form>';
-
-    if (state.dialogReason === 'trial-limit') {
-      const notice = document.getElementById('trialNotice');
-      const noticeText = document.getElementById('trialNoticeText');
-      if (notice && noticeText) {
-        notice.classList.add('show');
-        noticeText.textContent = state.dialogTrialMessage || '免费试用版单次最多处理 3 个文件/网页，激活早鸟卡密可解锁无限批量处理。';
-      }
-    }
-
-    const form = document.getElementById('activateForm');
-    const input = document.getElementById('licenseInput');
-    const wrap = document.getElementById('keyWrap');
-    const clearBtn = document.getElementById('clearKey');
-    const cancelBtn = document.getElementById('dlgCancel');
-    if (input && wrap) {
-      input.addEventListener('input', function () {
-        wrap.classList.toggle('has-value', input.value.length > 0);
-        if (input.value.trim()) hideDialogError();
-      });
-    }
-    if (clearBtn && input && wrap) {
-      clearBtn.addEventListener('click', function () {
-        input.value = '';
-        wrap.classList.remove('has-value');
-        hideDialogError();
-        input.focus();
-      });
-    }
-    if (cancelBtn) cancelBtn.addEventListener('click', closeDialog);
-    if (form) form.addEventListener('submit', submitActivation);
-  }
-
-  function renderDialogActive() {
-    const lic = state.license || {};
-    const planText = lic.plan === 'pro' ? 'Pro 专业版（pro）' : '早鸟正式版（earlybird）';
-    let statusText = '已激活 · 离线有效';
-    if (lic.permanent) statusText = '永久买断 · 离线有效';
-    else if (lic.expires_at) statusText = '有效期至 ' + fmtDate(lic.expires_at);
-    const idText = lic.license_id || lic.id || '—';
-
-    els.dialogInner.innerHTML =
-      '<div class="dlg-head">' +
-        '<div class="dlg-icon ok">' + ICONS.shield + '</div>' +
-        '<h2 class="dlg-title" id="dlgTitle">ContextPack 已激活</h2>' +
-        '<p class="dlg-sub">全部本地能力已解锁，可离线永久使用</p>' +
-      '</div>' +
-      '<div class="lic-card">' +
-        '<div class="lic-row"><span class="lic-k">授权编号</span><span class="lic-v mono">' + esc(idText) + '</span></div>' +
-        '<div class="lic-row"><span class="lic-k">版本</span><span class="lic-v">' + esc(planText) + '</span></div>' +
-        '<div class="lic-row"><span class="lic-k">状态</span><span class="lic-v lic-ok">' + esc(statusText) + '</span></div>' +
-      '</div>' +
-      '<div class="dlg-actions">' +
-        '<button type="button" class="btn btn-soft-danger dlg-btn" id="dlgRemove">移除授权</button>' +
-        '<button type="button" class="btn btn-primary dlg-btn" id="dlgClose">关闭</button>' +
-      '</div>';
-
-    const closeBtn = document.getElementById('dlgClose');
-    if (closeBtn) closeBtn.addEventListener('click', closeDialog);
-    const removeBtn = document.getElementById('dlgRemove');
-    if (removeBtn) removeBtn.addEventListener('click', removeLicense);
-  }
-
-  async function submitActivation(ev) {
-    ev.preventDefault();
-    const form = document.getElementById('activateForm');
-    const input = document.getElementById('licenseInput');
-    const btn = document.getElementById('dlgActivate');
-    if (!input || !btn) return;
-    if (btn.classList.contains('is-loading')) return;
-    const key = input.value.trim();
-    if (!key) {
-      showDialogError('请输入卡密后再激活');
-      shakeDialog();
-      input.focus();
-      return;
-    }
-    if (key.indexOf('CP1-') !== 0) {
-      showDialogError('卡密格式不正确（应以 CP1- 开头）');
-      shakeDialog();
-      input.focus();
-      input.select();
-      return;
-    }
-    hideDialogError();
-    btn.classList.add('is-loading');
-    btn.disabled = true;
-    input.disabled = true;
-    try {
-      const res = await fetch(state.apiBase + '/api/license/activate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ license_key: key })
-      });
-      let data = null;
-      try { data = await res.json(); } catch (err) {}
-      if (!res.ok) {
-        showDialogError(extractError(data, '激活失败（HTTP ' + res.status + '）'));
-        shakeDialog();
-        return;
-      }
-      if (!data || !data.active) {
-        showDialogError(extractError(data, '激活校验失败，请检查卡密是否正确'));
-        shakeDialog();
-        return;
-      }
-      state.license = Object.assign({ active: true, plan: 'earlybird', trial_max_items: 3 }, data);
-      state.dialogReason = 'manual';
-      state.dialogTrialMessage = '';
-      renderLicensePill();
-      updateTrialHint();
-      renderDialogActive();
-      toast('激活成功，已解锁全部功能', 'success');
-    } catch (err) {
-      showDialogError('无法连接本地引擎，请确认引擎已启动后重试');
-      shakeDialog();
-    } finally {
-      const b = document.getElementById('dlgActivate');
-      const i = document.getElementById('licenseInput');
-      if (b) { b.classList.remove('is-loading'); b.disabled = false; }
-      if (i) i.disabled = false;
-      if (form) form.dataset.busy = '0';
-    }
-  }
-
-  async function removeLicense() {
-    const btn = document.getElementById('dlgRemove');
-    if (btn && btn.classList.contains('is-loading')) return;
-    if (btn) {
-      btn.classList.add('is-loading');
-      btn.disabled = true;
-      btn.textContent = '移除中…';
-    }
-    try {
-      const res = await fetch(state.apiBase + '/api/license', { method: 'DELETE' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      let data = null;
-      try { data = await res.json(); } catch (err) {}
-      state.license = data && typeof data === 'object'
-        ? Object.assign({ active: false, plan: 'trial', trial_max_items: 3 }, data)
-        : { active: false, plan: 'trial', trial_max_items: 3 };
-      state.dialogReason = 'manual';
-      state.dialogTrialMessage = '';
-      renderLicensePill();
-      updateTrialHint();
-      renderDialog();
-      toast('已移除授权，恢复免费试用', 'info');
-    } catch (err) {
-      toast('移除授权失败：' + (err && err.message ? err.message : '无法连接本地引擎'), 'error');
-      renderDialog();
-    }
-  }
-
-  /* ============================================================
-     Pointer spotlight (--mx / --my)
-     ============================================================ */
-  let spotRaf = 0;
-  let spotEvent = null;
-  document.addEventListener('pointermove', function (e) {
-    spotEvent = e;
-    if (spotRaf) return;
-    spotRaf = requestAnimationFrame(function () {
-      spotRaf = 0;
-      const ev = spotEvent;
-      if (!ev || !ev.target || !ev.target.closest) return;
-      const target = ev.target.closest('.glass, .btn, .lic-pill');
-      if (!target) return;
-      const r = target.getBoundingClientRect();
-      target.style.setProperty('--mx', (ev.clientX - r.left).toFixed(1) + 'px');
-      target.style.setProperty('--my', (ev.clientY - r.top).toFixed(1) + 'px');
-    });
-  }, { passive: true });
-
-  /* ============================================================
-     Event bindings
-     ============================================================ */
-  setupSeg(els.navSeg, function (btn) {
-    setSegActive(els.navSeg, btn, true);
-    switchView(btn.getAttribute('data-view'));
-  });
-  setupSeg(els.chunkSeg, function (btn) {
-    setSegActive(els.chunkSeg, btn, true);
-    state.chunkTokens = Number(btn.getAttribute('data-value')) || 0;
-    updateChunkHint();
-  });
-  setupSeg(els.previewSeg, function (btn) {
-    setSegActive(els.previewSeg, btn, true);
-    state.previewMode = btn.getAttribute('data-mode') === 'chunks' ? 'chunks' : 'full';
-    renderPreview();
-  });
-
-  els.themeBtn.addEventListener('click', function () {
-    const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-    const next = cur === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    try { localStorage.setItem('cp-theme', next); } catch (err) {}
-    requestAnimationFrame(function () {
-      [els.navSeg, els.chunkSeg].forEach(function (seg) {
-        const a = seg.querySelector('.seg-btn.active');
-        if (a && seg.offsetWidth) positionSegLens(seg, a, false);
-      });
-      if (!els.resultSection.hidden) {
-        const p = els.previewSeg.querySelector('.seg-btn.active');
-        if (p) positionSegLens(els.previewSeg, p, false);
-      }
-    });
-  });
-
-  els.licensePill.addEventListener('click', function () { openDialog('manual', ''); });
-  els.trialHintBtn.addEventListener('click', function () { openDialog('manual', ''); });
-
-  els.dropInner.addEventListener('click', function () { els.fileInput.click(); });
-  els.dropInner.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      els.fileInput.click();
-    }
-  });
-  els.fileInput.addEventListener('change', function () {
-    addFiles(els.fileInput.files);
-    els.fileInput.value = '';
-  });
-  els.fileChips.addEventListener('click', function (e) {
-    const rm = e.target.closest('[data-remove]');
-    if (rm) {
-      const id = rm.getAttribute('data-remove');
-      state.files = state.files.filter(function (entry) { return entry.id !== id; });
-      renderChips();
-      return;
-    }
-    if (e.target.closest('[data-clear]')) {
-      state.files = [];
-      renderChips();
-    }
-  });
-
-  let dragDepth = 0;
-  els.dropShell.addEventListener('dragenter', function (e) {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    dragDepth += 1;
-    els.dropShell.classList.add('dragging');
-  });
-  els.dropShell.addEventListener('dragover', function (e) {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'copy';
-    els.dropShell.classList.add('dragging');
-  });
-  els.dropShell.addEventListener('dragleave', function (e) {
-    if (!hasFiles(e)) return;
-    dragDepth = Math.max(0, dragDepth - 1);
-    if (dragDepth === 0) els.dropShell.classList.remove('dragging');
-  });
-  els.dropShell.addEventListener('drop', function (e) {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    dragDepth = 0;
-    els.dropShell.classList.remove('dragging');
-    addFiles(e.dataTransfer.files);
-  });
-  window.addEventListener('dragover', function (e) { if (hasFiles(e)) e.preventDefault(); });
-  window.addEventListener('drop', function (e) { if (hasFiles(e)) e.preventDefault(); });
-
-  els.piiSwitch.addEventListener('click', function () {
-    state.enablePii = !state.enablePii;
-    els.piiSwitch.classList.toggle('on', state.enablePii);
-    els.piiSwitch.setAttribute('aria-checked', state.enablePii ? 'true' : 'false');
-  });
-
-  els.urlToggle.addEventListener('click', function () {
-    const open = els.urlPanel.classList.toggle('open');
-    els.urlToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-  els.urlInput.addEventListener('input', updateTrialHint);
-
-  els.packBtn.addEventListener('click', runPack);
-
-  els.copyBtn.addEventListener('click', handleCopy);
-  els.saveTxtBtn.addEventListener('click', handleSaveTxt);
-  els.zipBtn.addEventListener('click', handleExportZip);
-
-  els.chunkPills.addEventListener('click', function (e) {
-    const btn = e.target.closest('[data-chunk]');
-    if (!btn) return;
-    const idx = Number(btn.getAttribute('data-chunk'));
-    if (!isFinite(idx)) return;
-    state.previewChunk = idx;
-    renderPreview();
-  });
-
-  els.addRegexToggle.addEventListener('click', function () {
-    state.addRegex = !state.addRegex;
-    els.addRegexToggle.classList.toggle('active', state.addRegex);
-    els.addRegexToggle.setAttribute('aria-pressed', state.addRegex ? 'true' : 'false');
-  });
-
-  els.addRuleForm.addEventListener('submit', function (e) {
-    e.preventDefault();
-    const term = els.ruleTerm.value.trim();
-    const replacement = els.ruleRepl.value.trim() || '[已脱敏_自定义]';
-    if (!term) {
-      toast('请输入敏感词或正则表达式', 'error');
-      els.ruleTerm.focus();
-      return;
-    }
-    if (state.addRegex) {
-      try { new RegExp(term); } catch (err) {
-        toast('正则表达式无效：' + err.message, 'error');
-        els.ruleTerm.focus();
-        return;
-      }
-    }
-    const dup = state.rules.some(function (r) { return r.term === term && !!r.is_regex === state.addRegex; });
-    if (dup) { toast('该规则已存在，无需重复添加', 'info'); return; }
-    state.rules.push({
-      id: 'cr_' + uid(),
-      term: term,
-      replacement: replacement,
-      is_regex: state.addRegex,
-      enabled: true
-    });
-    markRulesDirty();
-    renderRules();
-    els.ruleTerm.value = '';
-    els.ruleRepl.value = '';
-    els.ruleTerm.focus();
-    toast('已添加规则，点击「保存到本地词库」后生效', 'info');
-  });
-
-  els.rulesList.addEventListener('click', function (e) {
-    const actEl = e.target.closest('[data-act]');
-    if (!actEl) return;
-    const row = actEl.closest('.rule-row');
-    if (!row) return;
-    const id = row.getAttribute('data-id');
-    const idx = state.rules.findIndex(function (r) { return r.id === id; });
-    if (idx < 0) return;
-    const rule = state.rules[idx];
-    const act = actEl.getAttribute('data-act');
-
-    if (act === 'enabled') {
-      rule.enabled = !(rule.enabled !== false);
-      const on = rule.enabled;
-      actEl.classList.toggle('on', on);
-      actEl.setAttribute('aria-checked', on ? 'true' : 'false');
-      row.classList.toggle('off', !on);
-      markRulesDirty();
-    } else if (act === 'regex') {
-      const next = !rule.is_regex;
-      if (next) {
-        try { new RegExp(rule.term); } catch (err) {
-          toast('无法切换为正则：' + err.message, 'error');
-          return;
-        }
-      }
-      rule.is_regex = next;
-      actEl.classList.toggle('active', next);
-      actEl.setAttribute('aria-pressed', next ? 'true' : 'false');
-      const badge = row.querySelector('.rule-badge');
-      if (badge) {
-        badge.textContent = next ? '正则' : '词';
-        badge.classList.toggle('badge-regex', next);
-        badge.classList.toggle('badge-term', !next);
-      }
-      markRulesDirty();
-    } else if (act === 'delete') {
-      state.rules.splice(idx, 1);
-      markRulesDirty();
-      renderRules();
-    }
-  });
-
-  els.saveRulesBtn.addEventListener('click', saveRules);
-
-  els.enginePill.addEventListener('click', function () {
-    if (els.enginePill.classList.contains('is-error')) initEngine();
-  });
-
-  els.overlay.addEventListener('click', function (e) {
-    if (e.target === els.overlay) closeDialog();
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !els.overlay.hidden) closeDialog();
-  });
-
-  window.addEventListener('resize', function () {
-    clearTimeout(window.__lensResizeTimer);
-    window.__lensResizeTimer = setTimeout(syncLenses, 120);
-  });
-  window.addEventListener('load', function () {
-    requestAnimationFrame(syncLenses);
-  });
-
-  /* ============================================================
-     Initial render
-     ============================================================ */
-  renderChips();
-  renderRules();
-  renderLicensePill();
-  updateChunkHint();
-  updateTrialHint();
-  requestAnimationFrame(function () {
-    const navActive = els.navSeg.querySelector('.seg-btn.active');
-    if (navActive) positionSegLens(els.navSeg, navActive, false);
-    const chunkActive = els.chunkSeg.querySelector('.seg-btn.active');
-    if (chunkActive) positionSegLens(els.chunkSeg, chunkActive, false);
-  });
-  initEngine();
-})();
-</script>
+  <!-- 38px Apple HIG 同心圆角液态玻璃卡密弹窗（1:1 复刻 liquidglass.onemorethink.dev Dialog 比例） -->
+  <div class="lg-dialog-backdrop" id="licenseDialogBackdrop" hidden>
+    <div class="lg-dialog lg-surface" id="licenseDialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+      <div class="dialog-body">
+        <h3 class="dialog-title" id="dialogTitle">激活早鸟正式版</h3>
+        <p class="dialog-desc" id="dialogDesc">输入离线卡密立即解除单次 3 项限制，支持无限批量清洗与纯净导出。</p>
+
+        <!-- 未激活输入表单 -->
+        <div class="dialog-form" id="dialogActivateForm">
+          <div class="lg-input-wrap lg-input-pill-wrap">
+            <input type="text" id="licenseKeyInput" class="lg-input lg-input-pill" placeholder="粘贴 CP1-... 离线卡密" autocomplete="off" spellcheck="false" />
+            <button type="button" id="clearKeyInputBtn" class="lg-input-clear" aria-label="清空输入" hidden>
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+          </div>
+          <p class="dialog-error" id="dialogError" hidden></p>
+        </div>
+
+        <!-- 已激活信息面板 -->
+        <div class="dialog-active-info lg-surface-subtle" id="dialogActiveInfo" hidden>
+          <div class="info-row"><span class="info-k">授权编号</span><span class="info-v mono" id="activeLicenseId">—</span></div>
+          <div class="info-row"><span class="info-k">授权版本</span><span class="info-v" id="activeLicensePlan">早鸟买断版</span></div>
+          <div class="info-row"><span class="info-k">校验方式</span><span class="info-v ok">Ed25519 本地离线有效</span></div>
+        </div>
+      </div>
+
+      <!-- 底部 48px 全胶囊等宽双按钮（与 38px 外圆角 + 14px 内边距严格同心） -->
+      <div class="dialog-actions" id="dialogActivateActions">
+        <button type="button" id="dialogCancelBtn" class="lg-btn lg-btn-quiet lg-btn-dialog">稍后再说</button>
+        <button type="button" id="dialogSubmitBtn" class="lg-btn lg-btn-tinted lg-btn-dialog">立即激活</button>
+      </div>
+      <div class="dialog-actions" id="dialogActiveActions" hidden>
+        <button type="button" id="dialogDeactivateBtn" class="lg-btn lg-btn-danger lg-btn-dialog">移除授权</button>
+        <button type="button" id="dialogCloseBtn" class="lg-btn lg-btn-quiet lg-btn-dialog">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 悬浮液态玻璃 Toast -->
+  <div class="lg-toast lg-surface" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
 </body>
 </html>

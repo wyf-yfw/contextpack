@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from backend.cleaner import (
@@ -65,6 +65,22 @@ def _resolve_frontend_path() -> Path:
 FRONTEND_PATH = _resolve_frontend_path()
 
 
+def _resolve_frontend_asset(filename: str) -> Optional[Path]:
+    """解析前端静态资源，兼容开发目录与 PyInstaller sys._MEIPASS。"""
+    roots: List[Path] = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        roots.append(Path(meipass) / "frontend")
+        roots.append(Path(meipass))
+    roots.append(Path(__file__).resolve().parent.parent / "frontend")
+    roots.append(Path(__file__).resolve().parent / "frontend")
+    for root in roots:
+        candidate = root / filename
+        if candidate.exists():
+            return candidate
+    return None
+
+
 class LicenseActivateBody(BaseModel):
     license_key: str = ""
 
@@ -88,6 +104,22 @@ async def serve_ui() -> HTMLResponse:
             status_code=404,
         )
     return HTMLResponse(content=FRONTEND_PATH.read_text(encoding="utf-8"))
+
+
+@app.get("/styles.css")
+async def serve_styles() -> Response:
+    asset = _resolve_frontend_asset("styles.css")
+    if not asset:
+        return Response(content="/* not found */", status_code=404, media_type="text/css; charset=utf-8")
+    return Response(content=asset.read_text(encoding="utf-8"), media_type="text/css; charset=utf-8")
+
+
+@app.get("/app.js")
+async def serve_app_js() -> Response:
+    asset = _resolve_frontend_asset("app.js")
+    if not asset:
+        return Response(content="// not found", status_code=404, media_type="application/javascript; charset=utf-8")
+    return Response(content=asset.read_text(encoding="utf-8"), media_type="application/javascript; charset=utf-8")
 
 
 @app.get("/api/health")

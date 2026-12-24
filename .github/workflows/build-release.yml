@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+
 concurrency:
   group: build-release-${{ github.ref }}
   cancel-in-progress: false
@@ -84,20 +88,23 @@ jobs:
             "$BIN" --host 127.0.0.1 --port 0 --watch-stdin > "$STDOUT_LOG" 2>&1 &
             PID=$!
             READY=0
-            for _ in $(seq 1 60); do
+            # onefile（含 onnxruntime/magika）首次解压冷启动可达 4~10 秒，最长容忍 45 秒。
+            for _ in $(seq 1 90); do
               if grep -q "CONTEXTPACK_READY " "$STDOUT_LOG" 2>/dev/null; then
                 READY=1
                 break
               fi
               kill -0 "$PID" 2>/dev/null || break
-              sleep 1
+              sleep 0.5
             done
             echo "--- sidecar stdout ---"
             cat "$STDOUT_LOG" || true
             kill "$PID" 2>/dev/null || true
             wait "$PID" 2>/dev/null || true
             if [ "$READY" != "1" ]; then
-              echo "::error::sidecar 未输出 CONTEXTPACK_READY"
+              echo "::error::sidecar 未输出 CONTEXTPACK_READY（45s 超时）"
+              echo "--- sidecar stdout/stderr ---"
+              cat "$STDOUT_LOG" 2>/dev/null || true
               exit 1
             fi
           fi
@@ -107,13 +114,14 @@ jobs:
           "$BIN" --host 127.0.0.1 --port "$HTTP_PORT" --watch-stdin > sidecar-http.log 2>&1 &
           PID2=$!
           HTTP_OK=0
-          for _ in $(seq 1 60); do
+          # 保持 60 秒轮询（每次 0.5 秒），容忍冷启动解压。
+          for _ in $(seq 1 120); do
             if curl -fsS "http://127.0.0.1:${HTTP_PORT}/api/health" > health.json 2>/dev/null; then
               HTTP_OK=1
               break
             fi
             kill -0 "$PID2" 2>/dev/null || break
-            sleep 1
+            sleep 0.5
           done
           echo "--- /api/health ---"
           cat health.json 2>/dev/null || true
