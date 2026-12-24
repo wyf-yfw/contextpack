@@ -27,11 +27,14 @@ from backend.cleaner import (
 )
 from backend.export import build_export_zip
 from backend.license import (
+    TRIAL_DAILY_LIMIT,
     TRIAL_LIMIT_MESSAGE,
     TRIAL_MAX_ITEMS,
     activate_license,
     clear_license,
+    consume_trial_quota,
     get_license_status,
+    get_trial_usage,
 )
 from backend.redact_store import load_rules, normalize_rules, save_rules
 
@@ -220,17 +223,34 @@ async def pack_knowledge_base(
     license_info = get_license_status()
     is_active = bool(license_info.get("active"))
 
-    # 1. 未激活试用版限制：单次最多 TRIAL_MAX_ITEMS 个文件/网页
-    if not is_active and received_items > TRIAL_MAX_ITEMS:
-        return JSONResponse(
-            status_code=402,
-            content={
-                "code": "TRIAL_LIMIT_EXCEEDED",
-                "max_items": TRIAL_MAX_ITEMS,
-                "received_items": received_items,
-                "message": TRIAL_LIMIT_MESSAGE,
-            },
-        )
+    # 1. 未激活免费体验版限制：每天最多处理 TRIAL_DAILY_LIMIT 份文件/网页
+    if not is_active and received_items > 0:
+        usage = get_trial_usage()
+        remaining = usage["remaining"]
+        if received_items > remaining:
+            if remaining <= 0:
+                msg = (
+                    f"今日免费体验额度已用完（{usage['used']}/{usage['limit']} 份），"
+                    "明天自动重置，或激活早鸟永久买断卡密解锁无限批量处理。"
+                )
+            else:
+                msg = (
+                    f"免费体验版每天最多处理 {usage['limit']} 份文件/网页"
+                    f"（今日已用 {usage['used']} 份，剩余 {remaining} 份，本次提交 {received_items} 份）。"
+                    "减少待处理项或激活早鸟卡密即可解锁无限批量处理。"
+                )
+            return JSONResponse(
+                status_code=402,
+                content={
+                    "code": "TRIAL_LIMIT_EXCEEDED",
+                    "max_items": TRIAL_DAILY_LIMIT,
+                    "daily_limit": usage["limit"],
+                    "used_today": usage["used"],
+                    "remaining_today": remaining,
+                    "received_items": received_items,
+                    "message": msg,
+                },
+            )
 
     # 2. 读取自定义脱敏规则（表单 custom_rules_json 可覆盖本地词库）
     active_rules = load_rules()
@@ -277,14 +297,18 @@ async def pack_knowledge_base(
         results, include_footer_badge=effective_include_badge
     )
 
-    # 未激活：顶部/底部保留温和试用标记；已激活可纯净导出
+    # 未激活：按成功份数扣减当日免费额度，并在顶部/底部保留温和体验标记；已激活可纯净导出
+    if not is_active and succeeded_items:
+        consume_trial_quota(len(succeeded_items))
+        license_info = get_license_status()
+
     if not is_active and combined:
         trial_top = (
-            "> 【ContextPack 免费试用版】单次最多处理 3 个文件/网页，"
-            "激活早鸟卡密可解锁无限批量处理。\n\n"
+            f"> 【ContextPack 免费体验版】每天免费处理 {TRIAL_DAILY_LIMIT} 份文件/网页，"
+            "激活早鸟卡密可永久解锁无限批量处理。\n\n"
         )
         trial_bottom = (
-            "\n\n> 【ContextPack 免费试用版标记】激活授权后可纯净导出。\n"
+            "\n\n> 【ContextPack 免费体验版标记】激活授权后可纯净导出。\n"
         )
         combined = trial_top + combined + trial_bottom
 

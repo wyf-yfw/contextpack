@@ -106,6 +106,9 @@ export default function App() {
     plan: 'trial',
     license_id: null,
     trial_max_items: 3,
+    trial_daily_limit: 3,
+    trial_used_today: 0,
+    trial_remaining_today: 3,
   })
   const [licenseOpen, setLicenseOpen] = useState(false)
   const [licenseInput, setLicenseInput] = useState('')
@@ -173,7 +176,9 @@ export default function App() {
     [urlsText],
   )
   const totalCount = files.length + urlList.length
-  const overTrialLimit = !license.active && totalCount > (license.trial_max_items || 3)
+  const dailyLimit = license.trial_daily_limit ?? license.trial_max_items ?? 3
+  const remainingToday = license.trial_remaining_today ?? dailyLimit
+  const overTrialLimit = !license.active && totalCount > remainingToday
 
   const itemResultMap = useMemo(() => {
     const map = new Map<string, PackResponse['items'][number]>()
@@ -215,8 +220,14 @@ export default function App() {
     const r = await fetch(`${apiBase}/api/pack`, { method: 'POST', body: fd })
     if (r.status === 402) {
       const err = await r.json().catch(() => ({}))
-      setLicenseError(err.message || '免费试用版单次最多处理 3 项，请激活早鸟卡密解锁。')
+      setLicenseError(err.message || `免费体验版每天最多处理 ${dailyLimit} 份文件/网页，请激活早鸟卡密解锁无限批量。`)
       setLicenseOpen(true)
+      try {
+        const lr = await fetch(`${apiBase}/api/license`)
+        if (lr.ok) setLicense(await lr.json())
+      } catch {
+        // ignore refresh failure
+      }
       throw new Error('TRIAL_LIMIT')
     }
     if (!r.ok) {
@@ -465,7 +476,7 @@ export default function App() {
               <span
                 className={`size-2 rounded-full ${license.active ? 'bg-emerald-500' : 'bg-amber-500'}`}
               />
-              <span>{license.active ? '早鸟版' : '试用版'}</span>
+              <span>{license.active ? '早鸟版' : `免费 · 剩 ${remainingToday}/${dailyLimit}`}</span>
             </GlassButton>
             <GlassButton
               size="sm"
@@ -606,7 +617,7 @@ export default function App() {
               <div className="text-[11px] text-[#7c7c85]">
                 {license.active
                   ? '永久买断 · 离线验证有效 · 无限批量'
-                  : `单次最多 ${license.trial_max_items || 3} 项，激活后永久解锁`}
+                  : `每天免费 ${dailyLimit} 份 · 今日剩余 ${remainingToday} 份`}
               </div>
             </button>
           </div>
@@ -683,7 +694,11 @@ export default function App() {
 
               {overTrialLimit && (
                 <div className="mx-3 mt-2.5 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-300">
-                  <span>已选 {totalCount} 项，试用版单次限 {license.trial_max_items || 3} 项</span>
+                  <span>
+                    {remainingToday <= 0
+                      ? `今日免费额度（${dailyLimit} 份）已用完`
+                      : `已选 ${totalCount} 项，今日免费仅剩 ${remainingToday} 份`}
+                  </span>
                   <GlassButton
                     size="sm"
                     className="!h-6 !px-2.5 !text-[11px]"
@@ -1058,7 +1073,7 @@ export default function App() {
           <GlassDialogDescription>
             {license.active
               ? '本机已完成 Ed25519 本地离线签名校验，无需联网即可持续使用全部能力。'
-              : '输入离线卡密立即解除单次 3 项限制，解锁无限批量清洗与纯净导出。'}
+              : `输入离线卡密立即解除每日 ${dailyLimit} 份限制，解锁无限批量清洗与纯净导出。`}
           </GlassDialogDescription>
 
           {!license.active ? (

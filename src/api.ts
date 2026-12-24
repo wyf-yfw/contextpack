@@ -3,6 +3,9 @@ export interface LicenseStatus {
   plan: string
   license_id: string | null
   trial_max_items: number
+  trial_daily_limit?: number
+  trial_used_today?: number
+  trial_remaining_today?: number
   message?: string
 }
 

@@ -10,12 +10,14 @@ import json
 import os
 import sys
 import time
+from datetime import date
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-TRIAL_MAX_ITEMS = 3
+TRIAL_DAILY_LIMIT = 3
+TRIAL_MAX_ITEMS = TRIAL_DAILY_LIMIT
 TRIAL_LIMIT_MESSAGE = (
-    "免费试用版单次最多处理 3 个文件/网页，请激活早鸟卡密解锁无限批量处理"
+    "免费体验版每天最多处理 3 份文件/网页，请激活早鸟永久买断卡密解锁无限批量处理"
 )
 LICENSE_PREFIX = "CP1-"
 VALID_PLANS = ("earlybird", "pro")
@@ -40,6 +42,53 @@ def get_app_data_dir() -> Path:
 
 def _license_file_path() -> Path:
     return get_app_data_dir() / "license.json"
+
+
+def _trial_usage_file_path() -> Path:
+    return get_app_data_dir() / "trial_usage.json"
+
+
+def get_trial_usage() -> Dict[str, Any]:
+    """读取本机当日免费额度使用情况（按自然日自动重置）。"""
+    today = date.today().isoformat()
+    used = 0
+    path = _trial_usage_file_path()
+    if path.exists():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("date") == today:
+                raw_used = int(data.get("used", 0) or 0)
+                used = max(0, raw_used)
+        except Exception:
+            used = 0
+    remaining = max(0, TRIAL_DAILY_LIMIT - used)
+    return {
+        "date": today,
+        "limit": TRIAL_DAILY_LIMIT,
+        "used": used,
+        "remaining": remaining,
+    }
+
+
+def consume_trial_quota(count: int) -> Dict[str, Any]:
+    """扣减当日免费额度并原子落盘，返回最新用量。"""
+    n = max(0, int(count or 0))
+    usage = get_trial_usage()
+    if n == 0:
+        return usage
+    new_used = usage["used"] + n
+    record = {"date": usage["date"], "used": new_used}
+    path = _trial_usage_file_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+    return {
+        "date": usage["date"],
+        "limit": TRIAL_DAILY_LIMIT,
+        "used": new_used,
+        "remaining": max(0, TRIAL_DAILY_LIMIT - new_used),
+    }
 
 
 def _b64decode(value: str) -> bytes:
@@ -110,6 +159,7 @@ def verify_license_key(license_key: str) -> Dict[str, Any]:
 
 
 def _inactive_status(message: Optional[str] = None) -> Dict[str, Any]:
+    usage = get_trial_usage()
     return {
         "active": False,
         "plan": "trial",
@@ -119,8 +169,11 @@ def _inactive_status(message: Optional[str] = None) -> Dict[str, Any]:
         "expires_at": None,
         "permanent": False,
         "activated_at": None,
-        "trial_max_items": TRIAL_MAX_ITEMS,
-        "message": message or "免费试用版：单次最多处理 3 个文件/网页",
+        "trial_max_items": TRIAL_DAILY_LIMIT,
+        "trial_daily_limit": usage["limit"],
+        "trial_used_today": usage["used"],
+        "trial_remaining_today": usage["remaining"],
+        "message": message or f"免费体验版：每天最多处理 {TRIAL_DAILY_LIMIT} 份文件（今日剩余 {usage['remaining']} 份）",
     }
 
 
@@ -159,7 +212,10 @@ def get_license_status() -> Dict[str, Any]:
         "expires_at": None if permanent else exp,
         "permanent": permanent,
         "activated_at": activated_at,
-        "trial_max_items": TRIAL_MAX_ITEMS,
+        "trial_max_items": TRIAL_DAILY_LIMIT,
+        "trial_daily_limit": TRIAL_DAILY_LIMIT,
+        "trial_used_today": 0,
+        "trial_remaining_today": TRIAL_DAILY_LIMIT,
         "message": f"已激活 {plan} 授权（{'永久有效' if permanent else '限时有效'}）",
     }
 
