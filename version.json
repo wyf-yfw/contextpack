@@ -1,0 +1,10 @@
+{
+  "latest_version": "1.0.8",
+  "released_at": "2026-12-24",
+  "notes": [
+    "新增按源文件格式原位脱敏导出（支持 .docx / .xlsx / .pptx / 常见文本格式）",
+    "新增本地永久缓存（IndexedDB）、队列勾选按需清洗与按文件独立预览",
+    "新增软件内轻量版本检查，发现新版本可一键前往砖块儿下载"
+  ],
+  "download_url": "https://zhuankuai.com/o/bread/uCdgKTuV"
+}

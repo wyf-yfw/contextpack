@@ -9,8 +9,10 @@ import asyncio
 import json
 import re
 import sys
+import urllib.request
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import quote
 
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,6 +20,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingRes
 from pydantic import BaseModel, Field
 
 from backend.cleaner import (
+    MAX_FILE_BYTES,
     ItemResult,
     assemble_llms_full,
     chunk_markdown_with_meta,
@@ -26,6 +29,7 @@ from backend.cleaner import (
     crawl_url,
 )
 from backend.export import build_export_zip
+from backend.original_export import redact_original_file
 from backend.license import (
     TRIAL_DAILY_LIMIT,
     TRIAL_LIMIT_MESSAGE,
@@ -38,7 +42,11 @@ from backend.license import (
 )
 from backend.redact_store import load_rules, normalize_rules, save_rules
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.8"
+UPDATE_PRIMARY_URL = "https://raw.githubusercontent.com/wyf-yfw/contextpack/main/version.json"
+UPDATE_FALLBACK_URL = "https://api.github.com/repos/wyf-yfw/contextpack/releases/latest"
+UPDATE_DOWNLOAD_URL = "https://zhuankuai.com/o/bread/uCdgKTuV"
+UPDATE_OFFLINE_MESSAGE = "当前离线或无法连接更新源，不影响本地离线使用"
 
 app = FastAPI(title="ContextPack Local Engine", version=APP_VERSION)
 
@@ -157,6 +165,136 @@ async def license_status() -> JSONResponse:
     return JSONResponse(get_license_status())
 
 
+def _parse_semver(version: Any) -> Tuple[int, ...]:
+    """安全解析 semver 为可比较元组；非法输入回退为 (0, 0, 0)。"""
+    text = str(version or "").strip().lstrip("vV")
+    if not text:
+        return (0, 0, 0)
+    core = text.split("+", 1)[0].split("-", 1)[0]
+    parts: List[int] = []
+    for token in core.split("."):
+        match = re.match(r"\s*(\d+)", token)
+        if not match:
+            break
+        parts.append(int(match.group(1)))
+    if not parts:
+        return (0, 0, 0)
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts)
+
+
+def _http_get_json(url: str, headers: Dict[str, str]) -> Any:
+    """纯只读 GET 请求，不携带任何本机文档、卡密或设备信息。"""
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        raw = resp.read(512 * 1024)
+    return json.loads(raw.decode("utf-8"))
+
+
+def _fetch_update_primary() -> Dict[str, Any]:
+    data = _http_get_json(
+        UPDATE_PRIMARY_URL,
+        {
+            "Accept": "application/json",
+            "User-Agent": f"ContextPack/{APP_VERSION}",
+        },
+    )
+    if not isinstance(data, dict):
+        raise ValueError("version.json 格式无效")
+    latest = str(data.get("latest_version") or "").strip().lstrip("vV")
+    if not latest:
+        raise ValueError("version.json 缺少 latest_version")
+    raw_notes = data.get("notes")
+    notes = (
+        [str(n).strip() for n in raw_notes if str(n).strip()]
+        if isinstance(raw_notes, list)
+        else []
+    )
+    download_url = str(data.get("download_url") or "").strip() or UPDATE_DOWNLOAD_URL
+    return {
+        "latest_version": latest,
+        "released_at": str(data.get("released_at") or "").strip(),
+        "notes": notes,
+        "download_url": download_url,
+    }
+
+
+def _fetch_update_fallback() -> Dict[str, Any]:
+    data = _http_get_json(
+        UPDATE_FALLBACK_URL,
+        {
+            "Accept": "application/vnd.github+json",
+            "User-Agent": f"ContextPack/{APP_VERSION}",
+        },
+    )
+    if not isinstance(data, dict):
+        raise ValueError("GitHub release 格式无效")
+    latest = str(data.get("tag_name") or "").strip().lstrip("vV")
+    if not latest:
+        raise ValueError("GitHub release 缺少 tag_name")
+    body = str(data.get("body") or "")
+    notes: List[str] = []
+    for line in body.splitlines():
+        cleaned = line.strip().lstrip("-*• ").strip()
+        if cleaned:
+            notes.append(cleaned)
+    published = str(data.get("published_at") or "")
+    return {
+        "latest_version": latest,
+        "released_at": published[:10] if published else "",
+        "notes": notes,
+        "download_url": UPDATE_DOWNLOAD_URL,
+    }
+
+
+def _offline_update_payload() -> Dict[str, Any]:
+    return {
+        "ok": False,
+        "offline": True,
+        "current_version": APP_VERSION,
+        "latest_version": APP_VERSION,
+        "has_update": False,
+        "released_at": "",
+        "notes": [],
+        "download_url": UPDATE_DOWNLOAD_URL,
+        "message": UPDATE_OFFLINE_MESSAGE,
+    }
+
+
+def _fetch_update_payload() -> Dict[str, Any]:
+    meta: Optional[Dict[str, Any]] = None
+    try:
+        meta = _fetch_update_primary()
+    except Exception:
+        try:
+            meta = _fetch_update_fallback()
+        except Exception:
+            meta = None
+    if not meta:
+        return _offline_update_payload()
+    latest = str(meta.get("latest_version") or APP_VERSION)
+    return {
+        "ok": True,
+        "offline": False,
+        "current_version": APP_VERSION,
+        "latest_version": latest,
+        "has_update": _parse_semver(latest) > _parse_semver(APP_VERSION),
+        "released_at": str(meta.get("released_at") or ""),
+        "notes": list(meta.get("notes") or []),
+        "download_url": str(meta.get("download_url") or UPDATE_DOWNLOAD_URL),
+    }
+
+
+@app.get("/api/update/check")
+async def update_check() -> JSONResponse:
+    try:
+        payload = await asyncio.to_thread(_fetch_update_payload)
+    except Exception:
+        payload = _offline_update_payload()
+    return JSONResponse(payload)
+
+
 @app.post("/api/license/activate")
 async def license_activate(payload: LicenseActivateBody) -> JSONResponse:
     try:
@@ -206,6 +344,83 @@ async def export_zip(payload: ExportZipBody) -> StreamingResponse:
             "Content-Length": str(len(zip_bytes)),
         },
     )
+
+
+def _resolve_export_rules(custom_rules_json: str) -> List[Dict[str, Any]]:
+    """合并本地 redact_store 启用规则与前端传入规则，同 term/is_regex 以前端为准。"""
+    local_rules = [
+        r
+        for r in load_rules()
+        if isinstance(r, dict) and r.get("enabled", True)
+    ]
+    if not custom_rules_json or not custom_rules_json.strip():
+        return local_rules
+    parsed = json.loads(custom_rules_json)
+    incoming = normalize_rules(parsed)
+    merged: Dict[tuple, Dict[str, Any]] = {
+        (r.get("term"), bool(r.get("is_regex", False))): r for r in local_rules
+    }
+    for rule in incoming:
+        key = (rule.get("term"), bool(rule.get("is_regex", False)))
+        if rule.get("enabled", True):
+            merged[key] = rule
+        else:
+            merged.pop(key, None)
+    return list(merged.values())
+
+
+@app.post("/api/export/original")
+async def export_original(
+    file: UploadFile = File(...),
+    enable_pii: bool = Form(default=True),
+    custom_rules_json: str = Form(default=""),
+) -> Response:
+    filename = file.filename or "untitled"
+    data = await file.read()
+    if len(data) > MAX_FILE_BYTES:
+        return JSONResponse(
+            status_code=400,
+            content={"error": "文件超过 50 MB 限制，无法导出原格式"},
+        )
+    if not data:
+        return JSONResponse(
+            status_code=400,
+            content={"error": "上传文件为空，无法导出原格式"},
+        )
+    try:
+        active_rules = _resolve_export_rules(custom_rules_json)
+    except Exception as exc:
+        return JSONResponse(
+            status_code=400,
+            content={"error": f"custom_rules_json 解析失败：{exc}"},
+        )
+    try:
+        out_bytes, out_name, media_type, _pii_hits = await asyncio.to_thread(
+            redact_original_file,
+            filename,
+            data,
+            enable_pii,
+            active_rules,
+        )
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"error": str(exc)})
+    except Exception as exc:
+        return JSONResponse(
+            status_code=500,
+            content={"error": f"原格式导出失败：{exc}"},
+        )
+
+    encoded_name = quote(out_name, safe="")
+    fallback_ext = re.sub(r"[^A-Za-z0-9.]", "", Path(filename).suffix.lower())
+    headers = {
+        "Content-Disposition": (
+            f"attachment; filename=\"export{fallback_ext}\"; "
+            f"filename*=UTF-8''{encoded_name}"
+        ),
+        "X-Export-Filename": encoded_name,
+        "Access-Control-Expose-Headers": "Content-Disposition, X-Export-Filename",
+    }
+    return Response(content=out_bytes, media_type=media_type, headers=headers)
 
 
 @app.post("/api/pack")

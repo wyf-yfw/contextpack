@@ -33,3 +33,6 @@ earlybird_keys*.txt
 cover.svg
 showcase.html
 
+
+# Local programmatic promo video workspace
+promo-video/

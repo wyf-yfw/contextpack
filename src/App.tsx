@@ -41,6 +41,10 @@ import {
 } from '@/components/liquid-glass/glass-dialog'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import {
+  APP_DOWNLOAD_URL,
+  APP_VERSION,
+  checkAppUpdate,
+  exportOriginalFile,
   formatBytes,
   getExt,
   isTauriEnv,
@@ -49,10 +53,12 @@ import {
   resolveApiBase,
   saveExportBytes,
   subscribeTauriDragDrop,
+  supportsOriginalExport,
   type LicenseStatus,
   type PackItemResult,
   type PackResponse,
   type RedactRule,
+  type UpdateCheckResult,
 } from '@/api'
 import {
   clearWorkspace,
@@ -170,6 +176,7 @@ export default function App() {
   const [hydrated, setHydrated] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const [fileError, setFileError] = useState('')
+  const [exportingOriginal, setExportingOriginal] = useState(false)
   const [result, setResult] = useState<PackResponse | null>(null)
   const [previewMode, setPreviewMode] = useState<PreviewMode>('full')
   const [chunkIndex, setChunkIndex] = useState(0)
@@ -188,6 +195,10 @@ export default function App() {
   const [licenseError, setLicenseError] = useState('')
   const [licenseShake, setLicenseShake] = useState(false)
   const [licenseLoading, setLicenseLoading] = useState(false)
+
+  const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null)
+  const [updateOpen, setUpdateOpen] = useState(false)
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
 
   const [rules, setRules] = useState<RedactRule[]>([])
   const [newTerm, setNewTerm] = useState('')
@@ -240,6 +251,19 @@ export default function App() {
     })()
     return () => {
       alive = false
+    }
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    const timer = window.setTimeout(() => {
+      void checkAppUpdate().then((info) => {
+        if (alive && info) setUpdateInfo(info)
+      })
+    }, 2000)
+    return () => {
+      alive = false
+      window.clearTimeout(timer)
     }
   }, [])
 
@@ -600,6 +624,29 @@ export default function App() {
     if (saved) showToast(`已保存 ${saved}`)
   }
 
+  const handleExportOriginal = async (file: File) => {
+    if (exportingOriginal) return
+    setFileError('')
+    setExportingOriginal(true)
+    try {
+      const { blob, filename } = await exportOriginalFile(file, {
+        enablePii,
+        customRules: rules,
+      })
+      const bytes = new Uint8Array(await blob.arrayBuffer())
+      const saved = await saveExportBytes(
+        filename,
+        bytes,
+        blob.type || 'application/octet-stream',
+      )
+      if (saved) showToast(`已导出 ${saved}`)
+    } catch (err) {
+      setFileError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setExportingOriginal(false)
+    }
+  }
+
   const handleSaveTxt = async () => {
     if (!activeText) return
     const name =
@@ -635,8 +682,17 @@ export default function App() {
     }
   }
 
-  const renderItemResultDetail = (item: PackItemResult, title: string) => {
+  const renderItemResultDetail = (
+    item: PackItemResult,
+    title: string,
+    sourceFile?: File | null,
+  ) => {
     const ok = item.status === 'ok'
+    const originalExt = sourceFile ? supportsOriginalExport(sourceFile.name) : null
+    const unsupportedHint =
+      sourceFile && !originalExt
+        ? `${getExt(sourceFile.name)} 暂导出为脱敏 .md`
+        : ''
     const reduction =
       item.raw_bytes > 0 && item.clean_bytes < item.raw_bytes
         ? ` · 瘦身 ${(((item.raw_bytes - item.clean_bytes) / item.raw_bytes) * 100).toFixed(0)}%`
@@ -670,7 +726,7 @@ export default function App() {
               ))}
             </div>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
             <GlassButton size="sm" disabled={!canUse} onClick={() => void handleCopyItem(item)}>
               <Copy className="size-3.5" />
               <span>复制此文件</span>
@@ -679,6 +735,23 @@ export default function App() {
               <Download className="size-3.5" />
               <span>导出 .md</span>
             </GlassButton>
+            {sourceFile && originalExt && (
+              <GlassButton
+                size="sm"
+                material="tinted"
+                className="!bg-[#007AFF]/12 !text-[#007AFF] border border-[#007AFF]/30 dark:!bg-[#0A84FF]/20 dark:!text-[#64B5FF]"
+                disabled={exportingOriginal}
+                onClick={() => void handleExportOriginal(sourceFile)}
+              >
+                <Download className="size-3.5" />
+                <span>{exportingOriginal ? '导出中...' : `导出原格式 (${originalExt})`}</span>
+              </GlassButton>
+            )}
+            {unsupportedHint && (
+              <span className="text-[11px] text-[#8e8e93] dark:text-[#8e8e93] whitespace-nowrap">
+                {unsupportedHint}
+              </span>
+            )}
           </div>
         </div>
 
@@ -755,6 +828,42 @@ export default function App() {
     } catch {
       showToast('移除授权失败')
     }
+  }
+
+  const refreshUpdateInfo = async () => {
+    setCheckingUpdate(true)
+    try {
+      const info = await checkAppUpdate()
+      setUpdateInfo(info)
+    } finally {
+      setCheckingUpdate(false)
+    }
+  }
+
+  const handleOpenUpdateDialog = () => {
+    setUpdateOpen(true)
+    if (!updateInfo?.has_update) void refreshUpdateInfo()
+  }
+
+  const handleOpenDownloadPage = () => {
+    const url = updateInfo?.download_url || APP_DOWNLOAD_URL
+    try {
+      const link = document.createElement('a')
+      link.href = url
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+    } catch {
+      // 由「复制下载页链接」兜底
+    }
+  }
+
+  const handleCopyDownloadLink = async () => {
+    const url = updateInfo?.download_url || APP_DOWNLOAD_URL
+    await copyTextToClipboard(url)
+    showToast('已复制下载页链接')
   }
 
   const handleAddRule = () => {
@@ -1017,6 +1126,35 @@ export default function App() {
                   : `每天免费 ${dailyLimit} 份 · 今日剩余 ${remainingToday} 份`}
               </div>
             </button>
+            <div className="mt-2 px-1 flex items-center justify-between gap-2">
+              {updateInfo?.has_update ? (
+                <button
+                  type="button"
+                  onClick={handleOpenUpdateDialog}
+                  className="inline-flex items-center gap-1.5 h-7 pl-2.5 pr-3 rounded-full bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#64B5FF] border border-[#007AFF]/25 text-[11px] font-semibold transition-colors hover:bg-[#007AFF]/18 dark:hover:bg-[#0A84FF]/30"
+                >
+                  <span className="relative flex size-2">
+                    <span className="absolute inline-flex size-full rounded-full bg-[#007AFF] opacity-60 animate-ping" />
+                    <span className="relative inline-flex size-2 rounded-full bg-[#007AFF]" />
+                  </span>
+                  <span>发现新版 v{updateInfo.latest_version}</span>
+                </button>
+              ) : (
+                <>
+                  <span className="font-mono text-[11px] text-[#8e8e93] tabular-nums">
+                    v{APP_VERSION}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleOpenUpdateDialog}
+                    disabled={checkingUpdate}
+                    className="text-[11px] font-medium text-[#7c7c85] hover:text-[#141416] dark:hover:text-[#f2f2f5] transition-colors disabled:opacity-50"
+                  >
+                    {checkingUpdate ? '检查中…' : '检查更新'}
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         </aside>
 
@@ -1355,7 +1493,7 @@ export default function App() {
               <div ref={previewScrollRef} className="relative z-10 flex-1 overflow-y-auto px-6 py-5 pb-28">
                 {previewMode === 'files' && (queue.length > 0 || urlItems.length > 0) ? (
                   <div className="max-w-[840px] flex flex-col gap-3">
-                    <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-1">
+                    <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1">
                       {queue.map((item) => {
                         const cleaned = item.cleaned
                         const isOk = cleaned?.status === 'ok'
@@ -1436,7 +1574,11 @@ export default function App() {
 
                     {resolvedQueueItem ? (
                       activeCleaned ? (
-                        renderItemResultDetail(activeCleaned, resolvedQueueItem.file.name)
+                        renderItemResultDetail(
+                          activeCleaned,
+                          resolvedQueueItem.file.name,
+                          resolvedQueueItem.file,
+                        )
                       ) : (
                         <div className="rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-white/75 dark:bg-white/[0.04] px-4 py-7 flex flex-col items-center text-center gap-2.5">
                           <span className="size-10 rounded-full inline-flex items-center justify-center bg-black/[0.04] dark:bg-white/[0.07] border border-black/[0.07] dark:border-white/[0.09] text-[#525258] dark:text-[#a0a0a8]">
@@ -1721,6 +1863,106 @@ export default function App() {
                   移除授权
                 </GlassDialogClose>
                 <GlassDialogClose variant="quiet">完成</GlassDialogClose>
+              </>
+            )}
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
+
+      {/* 轻量版本更新弹窗 */}
+      <GlassDialog open={updateOpen} onOpenChange={setUpdateOpen}>
+        <GlassDialogContent>
+          <GlassDialogTitle>
+            {updateInfo?.has_update
+              ? `发现新版本 v${updateInfo.latest_version}`
+              : '版本更新'}
+          </GlassDialogTitle>
+          <GlassDialogDescription>
+            仅只读查询公开版本号，不上传任何文档或设备信息。
+          </GlassDialogDescription>
+
+          <div className="mt-4 flex flex-col gap-3">
+            <div className="p-3.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] flex flex-col gap-2 text-[13px]">
+              <div className="flex items-center justify-between">
+                <span className="text-[#7c7c85]">当前版本</span>
+                <span className="font-mono font-medium tabular-nums">
+                  v{updateInfo?.current_version || APP_VERSION}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#7c7c85]">最新版本</span>
+                <span
+                  className={`font-mono font-medium tabular-nums ${
+                    updateInfo?.has_update ? 'text-[#007AFF]' : ''
+                  }`}
+                >
+                  v{updateInfo?.latest_version || APP_VERSION}
+                </span>
+              </div>
+              {updateInfo?.has_update && updateInfo.released_at && (
+                <div className="flex items-center justify-between">
+                  <span className="text-[#7c7c85]">发布日期</span>
+                  <span className="font-mono font-medium tabular-nums">
+                    {updateInfo.released_at}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {checkingUpdate ? (
+              <p className="text-xs text-[#7c7c85] px-1">正在检查最新版本…</p>
+            ) : updateInfo?.offline ? (
+              <p className="text-xs text-[#7c7c85] leading-relaxed px-1">
+                {updateInfo.message || '当前离线或无法连接更新源，不影响本地离线使用'}
+              </p>
+            ) : updateInfo?.has_update ? (
+              Array.isArray(updateInfo.notes) && updateInfo.notes.length > 0 ? (
+                <div className="p-3.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06]">
+                  <div className="text-xs font-semibold mb-2">更新内容</div>
+                  <ul className="flex flex-col gap-1.5 text-xs text-[#5c5c66] dark:text-[#b4b4be] leading-relaxed max-h-40 overflow-y-auto">
+                    {updateInfo.notes.map((note, idx) => (
+                      <li key={idx} className="flex gap-1.5">
+                        <span className="text-[#007AFF]">•</span>
+                        <span>{note}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null
+            ) : (
+              <p className="text-xs text-[#7c7c85] px-1">当前已是最新版本</p>
+            )}
+          </div>
+
+          <GlassDialogFooter>
+            {updateInfo?.has_update ? (
+              <>
+                <GlassDialogClose
+                  variant="quiet"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    void handleCopyDownloadLink()
+                  }}
+                >
+                  复制下载页链接
+                </GlassDialogClose>
+                <GlassDialogClose variant="solid" onClick={handleOpenDownloadPage}>
+                  前往砖块儿下载新版
+                </GlassDialogClose>
+              </>
+            ) : (
+              <>
+                <GlassDialogClose variant="quiet">关闭</GlassDialogClose>
+                <GlassDialogClose
+                  variant="solid"
+                  disabled={checkingUpdate}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    void refreshUpdateInfo()
+                  }}
+                >
+                  {checkingUpdate ? '检查中…' : '重新检查'}
+                </GlassDialogClose>
               </>
             )}
           </GlassDialogFooter>

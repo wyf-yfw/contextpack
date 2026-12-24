@@ -1,6 +1,6 @@
 {
   "name": "contextpack",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "private": true,
   "type": "module",
   "description": "ContextPack — 100% 本地 AI 知识库文档清洗、中文隐私脱敏与分片打包桌面软件",

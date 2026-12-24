@@ -9,12 +9,51 @@ export interface LicenseStatus {
   message?: string
 }
 
+export interface UpdateCheckResult {
+  ok: boolean
+  offline: boolean
+  current_version: string
+  latest_version: string
+  has_update: boolean
+  released_at: string
+  notes: string[]
+  download_url: string
+  message?: string
+}
+
+export const APP_VERSION = '1.0.8'
+export const APP_DOWNLOAD_URL = 'https://zhuankuai.com/o/bread/uCdgKTuV'
+
 export interface RedactRule {
   id: string
   term: string
   replacement: string
   is_regex: boolean
   enabled: boolean
+}
+
+export type CustomRule = RedactRule
+
+export const ORIGINAL_EXPORT_EXTS = new Set([
+  '.docx',
+  '.xlsx',
+  '.pptx',
+  '.txt',
+  '.md',
+  '.markdown',
+  '.csv',
+  '.html',
+  '.htm',
+  '.json',
+  '.xml',
+  '.log',
+])
+
+export function supportsOriginalExport(filename: string): string | null {
+  const match = String(filename || '').match(/\.[A-Za-z0-9]+$/)
+  if (!match) return null
+  const ext = match[0].toLowerCase()
+  return ORIGINAL_EXPORT_EXTS.has(ext) ? ext : null
 }
 
 export interface PackItemResult {
@@ -79,12 +118,15 @@ declare global {
   }
 }
 
+let cachedApiBase = ''
+
 export function isTauriEnv(): boolean {
   return Boolean(window.__TAURI__?.core?.invoke)
 }
 
 export async function resolveApiBase(onStatus?: (msg: string) => void): Promise<string> {
   if (!isTauriEnv()) {
+    cachedApiBase = ''
     onStatus?.('100% 本地离线引擎')
     return ''
   }
@@ -96,6 +138,7 @@ export async function resolveApiBase(onStatus?: (msg: string) => void): Promise<
         const clean = String(base).replace(/\/$/, '')
         const res = await fetch(`${clean}/api/health`)
         if (res.ok) {
+          cachedApiBase = clean
           onStatus?.('桌面端 · 本地引擎就绪')
           return clean
         }
@@ -106,7 +149,128 @@ export async function resolveApiBase(onStatus?: (msg: string) => void): Promise<
     await new Promise((r) => setTimeout(r, 300))
   }
   onStatus?.('本地引擎连接超时')
-  return ''
+  return cachedApiBase
+}
+
+function offlineUpdateResult(currentVersion = APP_VERSION): UpdateCheckResult {
+  return {
+    ok: false,
+    offline: true,
+    current_version: currentVersion,
+    latest_version: currentVersion,
+    has_update: false,
+    released_at: '',
+    notes: [],
+    download_url: APP_DOWNLOAD_URL,
+    message: '当前离线或无法连接更新源，不影响本地离线使用',
+  }
+}
+
+export async function checkAppUpdate(): Promise<UpdateCheckResult> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 12000)
+  try {
+    const res = await fetch(`${cachedApiBase}/api/update/check`, {
+      method: 'GET',
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+    if (!res.ok) return offlineUpdateResult()
+    const data = (await res.json().catch(() => null)) as Partial<UpdateCheckResult> | null
+    if (!data || typeof data !== 'object') return offlineUpdateResult()
+    const current =
+      typeof data.current_version === 'string' && data.current_version
+        ? data.current_version
+        : APP_VERSION
+    if (data.offline || data.ok === false) {
+      const fallback = offlineUpdateResult(current)
+      return {
+        ...fallback,
+        message:
+          typeof data.message === 'string' && data.message.trim()
+            ? data.message
+            : fallback.message,
+      }
+    }
+    const latest =
+      typeof data.latest_version === 'string' && data.latest_version
+        ? data.latest_version
+        : current
+    const notes = Array.isArray(data.notes)
+      ? data.notes.filter((n): n is string => typeof n === 'string')
+      : []
+    return {
+      ok: true,
+      offline: false,
+      current_version: current,
+      latest_version: latest,
+      has_update: Boolean(data.has_update),
+      released_at: typeof data.released_at === 'string' ? data.released_at : '',
+      notes,
+      download_url:
+        typeof data.download_url === 'string' && data.download_url.trim()
+          ? data.download_url
+          : APP_DOWNLOAD_URL,
+    }
+  } catch {
+    return offlineUpdateResult()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export async function exportOriginalFile(
+  file: File,
+  options: { enablePii: boolean; customRules?: CustomRule[] },
+): Promise<{ blob: Blob; filename: string }> {
+  const fd = new FormData()
+  fd.append('file', file, file.name)
+  fd.append('enable_pii', String(options.enablePii))
+  fd.append('custom_rules_json', JSON.stringify(options.customRules || []))
+  const res = await fetch(`${cachedApiBase}/api/export/original`, {
+    method: 'POST',
+    body: fd,
+  })
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({} as Record<string, unknown>))
+    const raw =
+      (data as Record<string, unknown>).error ||
+      (data as Record<string, unknown>).message ||
+      (data as Record<string, unknown>).detail
+    const msg =
+      typeof raw === 'string' && raw.trim()
+        ? raw
+        : `原格式导出失败（HTTP ${res.status}）`
+    throw new Error(msg)
+  }
+  const blob = await res.blob()
+  let filename = ''
+  const disposition = res.headers.get('Content-Disposition') || ''
+  const cdMatch = disposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i)
+  if (cdMatch && cdMatch[1]) {
+    const rawName = cdMatch[1].trim().replace(/^"|"$/g, '')
+    try {
+      filename = decodeURIComponent(rawName)
+    } catch {
+      filename = rawName
+    }
+  }
+  if (!filename) {
+    const headerName = res.headers.get('X-Export-Filename')
+    if (headerName) {
+      try {
+        filename = decodeURIComponent(headerName)
+      } catch {
+        filename = headerName
+      }
+    }
+  }
+  if (!filename) {
+    const ext = supportsOriginalExport(file.name) || ''
+    const stem = file.name.replace(/\.[^.]+$/, '') || 'file'
+    filename = `${stem}_脱敏${ext}`
+  }
+  return { blob, filename }
 }
 
 export function formatBytes(bytes: number): string {
