@@ -1,16 +1,32 @@
 {
-  "name": "contextpack-desktop",
+  "name": "contextpack",
+  "version": "1.0.2",
   "private": true,
-  "version": "1.0.0",
-  "description": "ContextPack desktop shell (Tauri v2) — 本地 AI 知识库清洗打包器",
-  "license": "UNLICENSED",
+  "type": "module",
+  "description": "ContextPack — 100% 本地 AI 知识库文档清洗、中文隐私脱敏与分片打包桌面软件",
   "scripts": {
-    "tauri": "tauri",
+    "dev:web": "vite",
+    "build:web": "vite build",
     "build:sidecar": "python3 scripts/build_sidecar.py",
+    "tauri": "tauri",
     "dev": "tauri dev",
-    "build": "tauri build"
+    "build": "npm run build:web && tauri build"
+  },
+  "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.4.0"
+    "@tailwindcss/vite": "^4.1.4",
+    "@tauri-apps/cli": "^2.4.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "tailwindcss": "^4.1.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
   }
 }

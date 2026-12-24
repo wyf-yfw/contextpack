@@ -69,6 +69,7 @@ jobs:
         run: python scripts/build_sidecar.py --target ${{ matrix.target }}
 
       - name: List staged sidecar binaries
+        shell: bash
         run: ls -lh src-tauri/binaries/
 
       - name: Smoke test sidecar (CONTEXTPACK_READY + /api/health)
@@ -85,7 +86,7 @@ jobs:
           #    Windows 上是 --noconsole 窗口化构建，stdout 不一定可用，故仅在类 Unix 校验。
           if [ "${{ runner.os }}" != "Windows" ]; then
             STDOUT_LOG="sidecar-ready.log"
-            "$BIN" --host 127.0.0.1 --port 0 --watch-stdin > "$STDOUT_LOG" 2>&1 &
+            "$BIN" --host 127.0.0.1 --port 0 > "$STDOUT_LOG" 2>&1 &
             PID=$!
             READY=0
             # onefile（含 onnxruntime/magika）首次解压冷启动可达 4~10 秒，最长容忍 45 秒。
@@ -111,7 +112,7 @@ jobs:
 
           # 2) HTTP 冒烟：固定端口探测 /api/health（Windows / macOS 均执行）
           HTTP_PORT=18231
-          "$BIN" --host 127.0.0.1 --port "$HTTP_PORT" --watch-stdin > sidecar-http.log 2>&1 &
+          "$BIN" --host 127.0.0.1 --port "$HTTP_PORT" > sidecar-http.log 2>&1 &
           PID2=$!
           HTTP_OK=0
           # 保持 60 秒轮询（每次 0.5 秒），容忍冷启动解压。
@@ -151,8 +152,10 @@ jobs:
           workspaces: src-tauri -> target
           key: ${{ matrix.target }}
 
-      - name: Install npm dependencies
-        run: npm install
+      - name: Install npm dependencies and build Liquid Glass frontend
+        run: |
+          npm install
+          npm run build:web
 
       - name: Build Tauri app and upload to draft GitHub Release
         uses: tauri-apps/tauri-action@v0

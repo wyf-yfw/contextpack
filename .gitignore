@@ -9,6 +9,7 @@ __pycache__/
 # Build outputs
 build/
 dist/
+frontend-dist/
 *.spec
 *.dmg
 *.exe

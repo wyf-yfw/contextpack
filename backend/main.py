@@ -48,35 +48,35 @@ app.add_middleware(
 )
 
 
-def _resolve_frontend_path() -> Path:
+def _resolve_frontend_dir() -> Path:
     candidates: List[Path] = []
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
-        candidates.append(Path(meipass) / "frontend" / "index.html")
-        candidates.append(Path(meipass) / "index.html")
-    candidates.append(Path(__file__).resolve().parent.parent / "frontend" / "index.html")
-    candidates.append(Path(__file__).resolve().parent / "frontend" / "index.html")
+        candidates.append(Path(meipass) / "frontend-dist")
+        candidates.append(Path(meipass) / "frontend")
+        candidates.append(Path(meipass))
+    project_root = Path(__file__).resolve().parent.parent
+    candidates.append(project_root / "frontend-dist")
+    candidates.append(project_root / "frontend")
+    candidates.append(Path(__file__).resolve().parent / "frontend")
     for candidate in candidates:
-        if candidate.exists():
+        if (candidate / "index.html").exists():
             return candidate
     return candidates[0]
 
 
-FRONTEND_PATH = _resolve_frontend_path()
-
-
 def _resolve_frontend_asset(filename: str) -> Optional[Path]:
-    """解析前端静态资源，兼容开发目录与 PyInstaller sys._MEIPASS。"""
-    roots: List[Path] = []
-    meipass = getattr(sys, "_MEIPASS", None)
-    if meipass:
-        roots.append(Path(meipass) / "frontend")
-        roots.append(Path(meipass))
-    roots.append(Path(__file__).resolve().parent.parent / "frontend")
-    roots.append(Path(__file__).resolve().parent / "frontend")
+    """解析前端静态资源，兼容 frontend-dist、开发目录与 PyInstaller sys._MEIPASS。"""
+    roots: List[Path] = [_resolve_frontend_dir()]
+    project_root = Path(__file__).resolve().parent.parent
+    roots.append(project_root / "frontend")
     for root in roots:
-        candidate = root / filename
-        if candidate.exists():
+        candidate = (root / filename).resolve()
+        try:
+            candidate.relative_to(root.resolve())
+        except ValueError:
+            continue
+        if candidate.is_file():
             return candidate
     return None
 
@@ -98,12 +98,32 @@ class ExportZipBody(BaseModel):
 
 @app.get("/", response_class=HTMLResponse)
 async def serve_ui() -> HTMLResponse:
-    if not FRONTEND_PATH.exists():
+    index_file = _resolve_frontend_dir() / "index.html"
+    if not index_file.exists():
         return HTMLResponse(
-            content="<h1>ContextPack</h1><p>未找到 frontend/index.html</p>",
+            content="<h1>ContextPack</h1><p>未找到前端构建产物，请先运行 npm run build:web</p>",
             status_code=404,
         )
-    return HTMLResponse(content=FRONTEND_PATH.read_text(encoding="utf-8"))
+    return HTMLResponse(content=index_file.read_text(encoding="utf-8"))
+
+
+@app.get("/assets/{asset_path:path}")
+async def serve_built_asset(asset_path: str) -> Response:
+    asset = _resolve_frontend_asset(f"assets/{asset_path}")
+    if not asset:
+        return Response(content="Not Found", status_code=404)
+    ext = asset.suffix.lower()
+    mime = {
+        ".js": "application/javascript; charset=utf-8",
+        ".mjs": "application/javascript; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".svg": "image/svg+xml",
+        ".png": "image/png",
+        ".ico": "image/x-icon",
+        ".woff2": "font/woff2",
+        ".json": "application/json; charset=utf-8",
+    }.get(ext, "application/octet-stream")
+    return Response(content=asset.read_bytes(), media_type=mime)
 
 
 @app.get("/styles.css")
