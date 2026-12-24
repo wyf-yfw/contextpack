@@ -42,8 +42,12 @@ import { GlassInput } from '@/components/liquid-glass/glass-input'
 import {
   formatBytes,
   getExt,
+  isTauriEnv,
+  loadLocalFilePaths,
+  pickLocalFiles,
   resolveApiBase,
   saveExportBytes,
+  subscribeTauriDragDrop,
   type LicenseStatus,
   type PackResponse,
   type RedactRule,
@@ -97,6 +101,7 @@ export default function App() {
 
   const [files, setFiles] = useState<File[]>([])
   const [dragOver, setDragOver] = useState(false)
+  const [fileError, setFileError] = useState('')
   const [result, setResult] = useState<PackResponse | null>(null)
   const [previewMode, setPreviewMode] = useState<PreviewMode>('full')
   const [chunkIndex, setChunkIndex] = useState(0)
@@ -125,6 +130,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null)
   const toastTimer = useRef<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const dragDepthRef = useRef(0)
 
   const showToast = useCallback((msg: string) => {
     setToast(msg)
@@ -190,13 +196,14 @@ export default function App() {
     return map
   }, [result])
 
-  const addFiles = useCallback((list: FileList | null) => {
-    if (!list || list.length === 0) return
+  const addFiles = useCallback((list: FileList | File[] | null) => {
+    const incoming = list ? Array.from(list) : []
+    if (incoming.length === 0) return
     setFiles((prev) => {
-      const seen = new Set(prev.map((f) => `${f.name}::${f.size}`))
+      const seen = new Set(prev.map((f) => `${f.name}::${f.size}::${f.lastModified}`))
       const next = [...prev]
-      for (const f of Array.from(list)) {
-        const sig = `${f.name}::${f.size}`
+      for (const f of incoming) {
+        const sig = `${f.name}::${f.size}::${f.lastModified}`
         if (!seen.has(sig)) {
           seen.add(sig)
           next.push(f)
@@ -205,6 +212,66 @@ export default function App() {
       return next
     })
   }, [])
+
+  const openFilePicker = useCallback(async () => {
+    setFileError('')
+    if (isTauriEnv()) {
+      const picked = await pickLocalFiles()
+      if (picked) {
+        if (picked.errors.length > 0) setFileError(picked.errors.join('；'))
+        if (picked.files.length > 0) addFiles(picked.files)
+        return
+      }
+    }
+    fileInputRef.current?.click()
+  }, [addFiles])
+
+  useEffect(() => {
+    const preventWindowDrag = (e: DragEvent) => {
+      e.preventDefault()
+    }
+    window.addEventListener('dragover', preventWindowDrag)
+    window.addEventListener('drop', preventWindowDrag)
+    let disposed = false
+    let unlisten: (() => void) | null = null
+    if (isTauriEnv()) {
+      subscribeTauriDragDrop({
+        onEnter: () => setDragOver(true),
+        onLeave: () => {
+          dragDepthRef.current = 0
+          setDragOver(false)
+        },
+        onDrop: (paths) => {
+          dragDepthRef.current = 0
+          setDragOver(false)
+          if (!paths || paths.length === 0) return
+          void loadLocalFilePaths(paths)
+            .then(({ files: droppedFiles, errors }) => {
+              if (disposed) return
+              setFileError(errors.length > 0 ? errors.join('；') : '')
+              if (droppedFiles.length > 0) addFiles(droppedFiles)
+            })
+            .catch((err) => {
+              if (disposed) return
+              setFileError(err instanceof Error ? err.message : String(err))
+            })
+        },
+      })
+        .then((fn) => {
+          if (disposed) fn()
+          else unlisten = fn
+        })
+        .catch((err) => {
+          console.warn('[contextpack] drag-drop subscription failed', err)
+        })
+    }
+    return () => {
+      disposed = true
+      window.removeEventListener('dragover', preventWindowDrag)
+      window.removeEventListener('drop', preventWindowDrag)
+      if (unlisten) unlisten()
+    }
+  }, [addFiles])
 
   const runPack = useCallback(async () => {
     if (files.length === 0 && urlList.length === 0) {
@@ -630,6 +697,7 @@ export default function App() {
             <section
               onDragEnter={(e) => {
                 e.preventDefault()
+                dragDepthRef.current += 1
                 setDragOver(true)
               }}
               onDragOver={(e) => {
@@ -638,12 +706,15 @@ export default function App() {
               }}
               onDragLeave={(e) => {
                 e.preventDefault()
-                setDragOver(false)
+                dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+                if (dragDepthRef.current === 0) setDragOver(false)
               }}
               onDrop={(e) => {
                 e.preventDefault()
+                dragDepthRef.current = 0
                 setDragOver(false)
-                addFiles(e.dataTransfer.files)
+                const dropped = Array.from(e.dataTransfer.files ?? [])
+                if (dropped.length > 0) addFiles(dropped)
               }}
               className={`w-full lg:w-[344px] shrink-0 flex flex-col rounded-[20px] bg-white/90 dark:bg-[#17171b] border transition-colors ${
                 dragOver
@@ -663,17 +734,19 @@ export default function App() {
                     ref={fileInputRef}
                     type="file"
                     multiple
-                    className="hidden"
+                    accept=".pdf,.docx,.doc,.xlsx,.xls,.pptx,.ppt,.md,.markdown,.txt,.csv,.html,.htm,.epub,.json,.xml,.log"
+                    className="sr-only"
                     onChange={(e) => {
-                      addFiles(e.target.files)
+                      const picked = Array.from(e.target.files ?? [])
                       e.target.value = ''
+                      if (picked.length > 0) addFiles(picked)
                     }}
                   />
                   <GlassButton
                     size="sm"
                     icon={<Plus className="size-3.5" />}
                     iconPosition="start"
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={() => void openFilePicker()}
                   >
                     添加文件
                   </GlassButton>
@@ -691,6 +764,23 @@ export default function App() {
                   )}
                 </div>
               </header>
+
+              {fileError && (
+                <div
+                  role="alert"
+                  className="mx-3 mt-2.5 px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/25 flex items-start justify-between gap-2 text-xs text-red-600 dark:text-red-400"
+                >
+                  <span className="break-all">{fileError}</span>
+                  <button
+                    type="button"
+                    aria-label="关闭错误提示"
+                    onClick={() => setFileError('')}
+                    className="shrink-0 opacity-70 hover:opacity-100"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+              )}
 
               {overTrialLimit && (
                 <div className="mx-3 mt-2.5 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-300">
@@ -717,11 +807,11 @@ export default function App() {
                   <div
                     role="button"
                     tabIndex={0}
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={() => void openFilePicker()}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault()
-                        fileInputRef.current?.click()
+                        void openFilePicker()
                       }
                     }}
                     className="flex-1 flex flex-col items-center justify-center text-center gap-2.5 p-6 cursor-pointer rounded-2xl hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors"

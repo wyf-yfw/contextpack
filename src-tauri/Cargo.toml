@@ -1,6 +1,6 @@
 [package]
 name = "contextpack"
-version = "1.0.5"
+version = "1.0.6"
 description = "ContextPack desktop shell (Tauri v2) — 本地 AI 知识库清洗打包器"
 authors = ["ContextPack"]
 edition = "2021"

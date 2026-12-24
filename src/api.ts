@@ -61,6 +61,19 @@ declare global {
       core?: {
         invoke: <T = unknown>(cmd: string, args?: Record<string, unknown>) => Promise<T>
       }
+      event?: {
+        listen: <T = unknown>(
+          event: string,
+          handler: (event: { payload: T }) => void,
+        ) => Promise<() => void>
+      }
+      webview?: {
+        getCurrentWebview?: () => {
+          onDragDropEvent?: (
+            handler: (event: { payload: { type: string; paths?: string[] } }) => void,
+          ) => Promise<() => void>
+        }
+      }
     }
   }
 }
@@ -105,6 +118,165 @@ export function formatBytes(bytes: number): string {
 export function getExt(name: string): string {
   const m = String(name || '').match(/\.([a-zA-Z0-9]+)$/)
   return m ? m[1].toUpperCase().slice(0, 5) : 'FILE'
+}
+
+function extractBaseName(path: string): string {
+  const parts = String(path || '').split(/[\\/]/).filter(Boolean)
+  return parts[parts.length - 1] || String(path || 'unknown')
+}
+
+function guessMime(filename: string): string {
+  const ext = (filename.match(/\.([a-zA-Z0-9]+)$/)?.[1] || '').toLowerCase()
+  switch (ext) {
+    case 'pdf':
+      return 'application/pdf'
+    case 'docx':
+      return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    case 'doc':
+      return 'application/msword'
+    case 'xlsx':
+      return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    case 'xls':
+      return 'application/vnd.ms-excel'
+    case 'pptx':
+      return 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+    case 'ppt':
+      return 'application/vnd.ms-powerpoint'
+    case 'md':
+    case 'markdown':
+      return 'text/markdown'
+    case 'txt':
+    case 'log':
+      return 'text/plain'
+    case 'csv':
+      return 'text/csv'
+    case 'html':
+    case 'htm':
+      return 'text/html'
+    case 'json':
+      return 'application/json'
+    case 'xml':
+      return 'application/xml'
+    case 'epub':
+      return 'application/epub+zip'
+    default:
+      return 'application/octet-stream'
+  }
+}
+
+function normalizeBytes(raw: unknown): Uint8Array {
+  if (raw instanceof ArrayBuffer) return new Uint8Array(raw)
+  if (raw instanceof Uint8Array) return raw
+  if (ArrayBuffer.isView(raw)) {
+    return new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength)
+  }
+  if (Array.isArray(raw)) return new Uint8Array(raw as number[])
+  return new Uint8Array(0)
+}
+
+export async function loadLocalFilePaths(
+  paths: string[],
+): Promise<{ files: File[]; errors: string[] }> {
+  const files: File[] = []
+  const errors: string[] = []
+  const invoke = window.__TAURI__?.core?.invoke
+  if (!invoke) {
+    return { files, errors: ['当前环境不支持本地文件读取'] }
+  }
+  for (const path of paths) {
+    const filename = extractBaseName(path)
+    try {
+      const raw = await invoke<ArrayBuffer | Uint8Array | number[]>('read_local_file', { path })
+      const bytes = normalizeBytes(raw)
+      files.push(new File([bytes as BlobPart], filename, { type: guessMime(filename) }))
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      errors.push(`${filename}: ${message}`)
+    }
+  }
+  return { files, errors }
+}
+
+export async function pickLocalFiles(): Promise<{ files: File[]; errors: string[] } | null> {
+  if (!isTauriEnv()) return null
+  try {
+    const paths = await window.__TAURI__!.core!.invoke<string[]>('pick_files')
+    if (!Array.isArray(paths) || paths.length === 0) {
+      return { files: [], errors: [] }
+    }
+    return await loadLocalFilePaths(paths)
+  } catch (err) {
+    console.warn('[contextpack] pick_files failed, falling back to <input type=file>', err)
+    return null
+  }
+}
+
+export async function subscribeTauriDragDrop(callbacks: {
+  onEnter: () => void
+  onLeave: () => void
+  onDrop: (paths: string[]) => void
+}): Promise<() => void> {
+  const view = window.__TAURI__?.webview?.getCurrentWebview?.()
+  if (view?.onDragDropEvent) {
+    try {
+      const unlisten = await view.onDragDropEvent((event) => {
+        const type = event?.payload?.type
+        const paths = event?.payload?.paths
+        if (type === 'enter' || type === 'over') {
+          callbacks.onEnter()
+        } else if (type === 'leave') {
+          callbacks.onLeave()
+        } else if (type === 'drop') {
+          callbacks.onLeave()
+          callbacks.onDrop(Array.isArray(paths) ? paths : [])
+        }
+      })
+      return () => {
+        try {
+          unlisten()
+        } catch {
+          // ignore unlisten failure
+        }
+      }
+    } catch (err) {
+      console.warn('[contextpack] webview drag-drop subscription failed', err)
+    }
+  }
+
+  const listen = window.__TAURI__?.event?.listen
+  if (listen) {
+    try {
+      const unlisteners: Array<() => void> = []
+      unlisteners.push(await listen('tauri://drag-enter', () => callbacks.onEnter()))
+      unlisteners.push(await listen('tauri://drag-over', () => callbacks.onEnter()))
+      unlisteners.push(await listen('tauri://drag-leave', () => callbacks.onLeave()))
+      unlisteners.push(
+        await listen<{ paths?: string[] } | string[]>('tauri://drag-drop', (event) => {
+          const payload = event?.payload
+          const paths = Array.isArray(payload)
+            ? payload.filter((item): item is string => typeof item === 'string')
+            : Array.isArray(payload?.paths)
+              ? payload.paths.filter((item): item is string => typeof item === 'string')
+              : []
+          callbacks.onLeave()
+          callbacks.onDrop(paths)
+        }),
+      )
+      return () => {
+        for (const unlisten of unlisteners) {
+          try {
+            unlisten()
+          } catch {
+            // ignore unlisten failure
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[contextpack] event drag-drop subscription failed', err)
+    }
+  }
+
+  return () => {}
 }
 
 function uint8ToBase64(bytes: Uint8Array): string {

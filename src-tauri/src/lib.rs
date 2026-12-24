@@ -317,6 +317,59 @@ async fn save_export_file(
     .map_err(|err| format!("EXPORT_TASK_FAILED: {err}"))?
 }
 
+/// 弹出原生多选文档对话框，返回选中文档的本地路径；用户取消时返回空列表。
+#[tauri::command]
+async fn pick_files(app: AppHandle) -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<String>, String> {
+        let picked = app
+            .dialog()
+            .file()
+            .set_title("选择要清洗的文档")
+            .add_filter(
+                "常用文档",
+                &[
+                    "pdf", "docx", "doc", "xlsx", "xls", "pptx", "ppt", "md", "markdown",
+                    "txt", "csv", "html", "htm", "epub", "json", "xml", "log",
+                ],
+            )
+            .add_filter("所有文件", &["*"])
+            .blocking_pick_files();
+        let Some(file_paths) = picked else {
+            return Ok(Vec::new());
+        };
+        let mut paths = Vec::with_capacity(file_paths.len());
+        for file_path in file_paths {
+            if let Ok(path_buf) = file_path.into_path() {
+                paths.push(path_buf.to_string_lossy().into_owned());
+            }
+        }
+        Ok(paths)
+    })
+    .await
+    .map_err(|err| format!("PICK_FILES_TASK_FAILED: {err}"))?
+}
+
+/// 读取本地文件原始字节供前端构造 `File`，限制目录与 50 MB 大小。
+#[tauri::command]
+async fn read_local_file(path: String) -> Result<tauri::ipc::Response, String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<tauri::ipc::Response, String> {
+        let metadata = std::fs::metadata(&path)
+            .map_err(|err| format!("无法读取文件信息：{err}"))?;
+        if metadata.is_dir() {
+            return Err("不支持直接拖入文件夹，请选择具体文档文件".to_string());
+        }
+        let max_size = 50 * 1024 * 1024;
+        if metadata.len() > max_size {
+            let size_mb = metadata.len() as f64 / (1024.0 * 1024.0);
+            return Err(format!("文件超过 50 MB 大小限制：{size_mb:.1} MB"));
+        }
+        let bytes = std::fs::read(&path).map_err(|err| format!("读取文件失败：{err}"))?;
+        Ok(tauri::ipc::Response::new(bytes))
+    })
+    .await
+    .map_err(|err| format!("READ_LOCAL_FILE_TASK_FAILED: {err}"))?
+}
+
 /// 读取并规范化开发模式 API base（去掉首尾空白与末尾斜杠）。
 fn dev_api_base_from_env() -> Option<String> {
     let raw = std::env::var(DEV_API_BASE_ENV).ok()?;
@@ -334,7 +387,12 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(SidecarState::default())
-        .invoke_handler(tauri::generate_handler![get_api_base, save_export_file])
+        .invoke_handler(tauri::generate_handler![
+            get_api_base,
+            save_export_file,
+            pick_files,
+            read_local_file
+        ])
         .setup(|app| {
             let handle = app.handle().clone();
             // 开发模式：直接复用已有后端，不拉起 Sidecar。
