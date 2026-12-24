@@ -1,0 +1,8 @@
+# ContextPack mock 灰度环境配置（YAML .yml 扩展示例）
+feature:
+  name: local-pii-redaction
+  enabled: true
+  owner: 陈晨
+  contact_phone: "13300133000"
+  contact_email: ops@huachen-mock.example.com
+  gray_host: 10.20.30.40

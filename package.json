@@ -1,0 +1,16 @@
+{
+  "name": "contextpack-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ContextPack desktop shell (Tauri v2) — 本地 AI 知识库清洗打包器",
+  "license": "UNLICENSED",
+  "scripts": {
+    "tauri": "tauri",
+    "build:sidecar": "python3 scripts/build_sidecar.py",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.4.0"
+  }
+}

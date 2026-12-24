@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContextPack — 本地 AI 知识库批量清洗脱敏工具｜¥49 早鸟预售</title>
+  <meta name="description" content="把 120MB 杂乱合同、研报、招投标文件，45 秒变成可直接投喂 DeepSeek / Kimi 的干净脱敏知识库。100% 本地运行，不上传云端。¥49 早鸟预售，限量 100 份。" />
+  <style>
+    :root {
+      --bg: #070d18;
+      --bg-soft: #0c1526;
+      --card: #0f1a2e;
+      --card-2: #111f37;
+      --line: #1e2d47;
+      --text: #e8eef8;
+      --muted: #93a4be;
+      --muted-2: #6d7f9c;
+      --emerald: #34d399;
+      --emerald-2: #10b981;
+      --emerald-dim: rgba(52, 211, 153, 0.12);
+      --sky: #38bdf8;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --radius: 18px;
+      --maxw: 1120px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(1000px 520px at 75% -10%, rgba(16, 185, 129, 0.14), transparent 60%),
+        radial-gradient(800px 480px at 10% 10%, rgba(56, 189, 248, 0.10), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; }
+    .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 20px; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 11px; border-radius: 999px;
+      background: var(--emerald-dim); color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      font-size: 12px; font-weight: 600; letter-spacing: .2px;
+    }
+    .tag .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    .muted { color: var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+
+    /* Nav */
+    header.nav {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(7, 13, 24, 0.82);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(30, 45, 71, 0.75);
+    }
+    .nav-inner { height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.2px; }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 9px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, rgba(52,211,153,.25), rgba(56,189,248,.18));
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: var(--emerald); font-size: 12px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14px; color: var(--muted); }
+    .nav-links a:hover { color: var(--text); }
+    @media (max-width: 760px) { .nav-links { display: none; } }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 13px 22px; border-radius: 12px; border: 1px solid transparent;
+      font-weight: 700; font-size: 15px; transition: transform .15s ease, background .15s ease, border-color .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--emerald); color: #062117; box-shadow: 0 10px 30px rgba(16, 185, 129, .25); }
+    .btn-primary:hover { background: #4ade80; }
+    .btn-ghost { background: rgba(255,255,255,.03); border-color: var(--line); color: var(--text); }
+    .btn-ghost:hover { border-color: rgba(52,211,153,.5); }
+    .btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    /* Hero */
+    .hero { padding: 80px 0 56px; position: relative; overflow: hidden; }
+    .hero-grid { display: grid; grid-template-columns: 1.06fr .94fr; gap: 48px; align-items: center; }
+    .hero h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.12; letter-spacing: -1.5px; margin: 20px 0 18px; }
+    .hero h1 .hl { color: var(--emerald); }
+    .hero p.lead { font-size: 17px; color: var(--muted); margin: 0 0 28px; max-width: 560px; }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+    .hero-points { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
+    .hero-points span::before { content: "✓"; color: var(--emerald); margin-right: 6px; font-weight: 800; }
+    @media (max-width: 900px) {
+      .hero { padding: 52px 0 40px; }
+      .hero-grid { grid-template-columns: 1fr; gap: 34px; }
+    }
+
+    /* Demo panel */
+    .demo-card {
+      background: linear-gradient(180deg, rgba(17,31,55,.96), rgba(10,19,36,.96));
+      border: 1px solid var(--line); border-radius: 22px; overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0,0,0,.42);
+    }
+    .demo-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.02); font-size: 12px; color: var(--muted); }
+    .demo-dots { display: flex; gap: 6px; }
+    .demo-dots i { width: 9px; height: 9px; border-radius: 50%; display: block; background: #2b3c58; }
+    .demo-body { padding: 18px; }
+    .drop-zone { border: 1.5px dashed #2a4266; border-radius: 14px; padding: 16px; background: rgba(56,189,248,.04); }
+    .drop-title { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+    .file-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .file-pill { font-size: 11px; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: #0c172a; color: #c5d3e8; }
+    .file-pill b { color: var(--sky); font-weight: 600; }
+    .arrow-row { display: flex; align-items: center; justify-content: center; padding: 12px 0 10px; color: var(--emerald); font-size: 12px; gap: 8px; }
+    .arrow-row::before, .arrow-row::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg, transparent, rgba(52,211,153,.32)); }
+    .arrow-row::after { background: linear-gradient(90deg, rgba(52,211,153,.32), transparent); }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat { background: rgba(52,211,153,.07); border: 1px solid rgba(52,211,153,.18); border-radius: 12px; padding: 10px 12px; }
+    .stat .v { font-size: 19px; font-weight: 800; color: var(--emerald); letter-spacing: -.4px; }
+    .stat .k { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .output-box { background: #081221; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 12px; line-height: 1.8; overflow: hidden; }
+    .output-box .cmt { color: #52657f; }
+    .mask { display: inline-block; padding: 0 5px; border-radius: 5px; background: rgba(251,113,133,.14); color: #fda4af; border: 1px solid rgba(251,113,133,.25); font-size: 11px; }
+    .out-file { display: flex; align-items: center; gap: 7px; color: var(--emerald); font-weight: 700; margin-bottom: 6px; font-size: 13px; }
+
+    /* Sections */
+    section { padding: 72px 0; }
+    @media (max-width: 760px) { section { padding: 52px 0; } }
+    .sec-head { max-width: 720px; margin-bottom: 34px; }
+    .sec-head h2 { font-size: clamp(26px, 3.5vw, 38px); line-height: 1.2; letter-spacing: -.8px; margin: 10px 0 12px; }
+    .sec-head p { color: var(--muted); margin: 0; font-size: 16px; }
+    .kicker { color: var(--emerald); font-size: 13px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 900px) { .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 620px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: linear-gradient(180deg, rgba(17,31,55,.72), rgba(12,23,42,.72));
+      border: 1px solid var(--line); border-radius: var(--radius); padding: 22px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 17px; letter-spacing: -.2px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .card .ico { width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--emerald-dim); border: 1px solid rgba(52,211,153,.22); font-size: 18px; margin-bottom: 12px; }
+
+    /* Video */
+    .video-shell { max-width: 880px; margin: 0 auto; }
+    .video-box {
+      position: relative; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden;
+      border: 1px solid var(--line);
+      background:
+        radial-gradient(500px 250px at 50% 0%, rgba(52,211,153,.14), transparent 65%),
+        #0b1527;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .video-placeholder { text-align: center; padding: 24px; }
+    .play-btn { width: 70px; height: 70px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--emerald); color: #062117; font-size: 24px; box-shadow: 0 12px 40px rgba(16,185,129,.35); margin-bottom: 14px; border: 0; }
+    .video-placeholder h3 { margin: 0 0 6px; font-size: 18px; }
+    .video-placeholder p { margin: 0; color: var(--muted); font-size: 13px; }
+    .video-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .video-note { text-align: center; color: var(--muted-2); font-size: 12px; margin-top: 12px; }
+
+    /* Before / After */
+    .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 760px) { .ba { grid-template-columns: 1fr; } }
+    .ba-panel { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #0a1425; }
+    .ba-head { padding: 10px 14px; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+    .ba-before .ba-head { color: var(--rose); background: rgba(251,113,133,.06); }
+    .ba-after .ba-head { color: var(--emerald); background: rgba(52,211,153,.06); }
+    .ba-body { padding: 14px 16px; font-size: 13px; line-height: 1.9; color: #b7c6dc; }
+    .ba-body .dim { color: #6b7e9b; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: #0a1425; }
+    table.compare { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 680px; }
+    table.compare th, table.compare td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+    table.compare tr:last-child td { border-bottom: 0; }
+    table.compare th { font-size: 12px; color: var(--muted); font-weight: 600; background: rgba(255,255,255,.02); }
+    table.compare td:first-child { color: var(--muted); width: 24%; }
+    table.compare .ours { color: var(--emerald); font-weight: 700; }
+    table.compare td.ours-col { background: rgba(52,211,153,.05); }
+    .yes { color: var(--emerald); }
+    .no { color: var(--rose); }
+    .mid { color: var(--amber); }
+
+    /* Steps */
+    .steps { counter-reset: step; }
+    .step { position: relative; padding: 22px 22px 22px 64px; }
+    .step::before {
+      counter-increment: step; content: counter(step);
+      position: absolute; left: 20px; top: 22px;
+      width: 30px; height: 30px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--emerald); color: #062117; font-weight: 800; font-size: 14px;
+    }
+
+    /* Use cases */
+    .chips { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+    .chip { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--muted); background: rgba(255,255,255,.02); }
+
+    /* Pricing */
+    .pricing { display: grid; grid-template-columns: 1.15fr .85fr .85fr; gap: 16px; align-items: stretch; }
+    @media (max-width: 900px) { .pricing { grid-template-columns: 1fr; } }
+    .price-card { position: relative; border: 1px solid var(--line); border-radius: 20px; padding: 26px; background: linear-gradient(180deg, rgba(17,31,55,.78), rgba(10,19,36,.85)); display: flex; flex-direction: column; }
+    .price-card.featured { border-color: rgba(52,211,153,.55); background: linear-gradient(180deg, rgba(16,185,129,.12), rgba(10,19,36,.92)); box-shadow: 0 24px 70px rgba(16,185,129,.12); }
+    .price-card .ribbon { position: absolute; top: 16px; right: 16px; font-size: 11px; font-weight: 700; color: #062117; background: var(--emerald); padding: 4px 9px; border-radius: 999px; }
+    .plan-name { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+    .price { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
+    .price .num { font-size: 46px; font-weight: 800; letter-spacing: -2px; color: var(--text); }
+    .price .unit { font-size: 15px; color: var(--muted); }
+    .price-sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+    .price-sub del { color: var(--muted-2); margin-right: 6px; }
+    .feat-list { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 9px; font-size: 14px; color: #c6d4e8; flex: 1; }
+    .feat-list li::before { content: "✓"; color: var(--emerald); font-weight: 800; margin-right: 8px; }
+    .price-foot { font-size: 12px; color: var(--muted-2); text-align: center; margin-top: 10px; line-height: 1.6; }
+    .price-card soon { opacity: .86; }
+
+    /* Guarantee strip */
+    .guarantee { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 760px) { .guarantee { grid-template-columns: repeat(2, 1fr); } }
+    .g-item { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: rgba(17,31,55,.5); }
+    .g-item b { display: block; font-size: 14px; margin-bottom: 3px; }
+    .g-item span { font-size: 12px; color: var(--muted); }
+
+    /* FAQ */
+    .faq { display: grid; gap: 10px; max-width: 860px; }
+    details.faq-item { border: 1px solid var(--line); border-radius: 14px; background: rgba(17,31,55,.5); overflow: hidden; }
+    details.faq-item summary { list-style: none; cursor: pointer; padding: 16px 18px; font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+    details.faq-item summary::-webkit-details-marker { display: none; }
+    details.faq-item summary::after { content: "+"; color: var(--emerald); font-size: 20px; line-height: 1; font-weight: 400; }
+    details.faq-item[open] summary::after { content: "−"; }
+    details.faq-item .answer { padding: 0 18px 16px; color: var(--muted); font-size: 14px; }
+    details.faq-item .answer p { margin: 0 0 8px; }
+    details.faq-item .answer p:last-child { margin-bottom: 0; }
+
+    /* CTA band */
+    .cta-band {
+      border: 1px solid rgba(52,211,153,.35); border-radius: 24px; padding: 44px 32px;
+      text-align: center;
+      background:
+        radial-gradient(600px 240px at 50% 0%, rgba(52,211,153,.16), transparent 70%),
+        linear-gradient(180deg, rgba(17,31,55,.9), rgba(10,19,36,.9));
+    }
+    .cta-band h2 { font-size: clamp(26px, 3.4vw, 38px); margin: 0 0 10px; letter-spacing: -.8px; }
+    .cta-band p { color: var(--muted); margin: 0 auto 22px; max-width: 620px; }
+    .cta-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margins: 0; color: var(--muted); font-size: 13px; margin-top: 16px; }
+    .cta-meta span::before { content: "✓"; color: var(--emerald); margin-right: 6px; font-weight: 800; }
+
+    footer { border-top: 1px solid var(--line); padding: 30px 0 44px; color: var(--muted-2); font-size: 12.5px; }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px);
+      background: #0f2038; border: 1px solid rgba(52,211,153,.4); color: var(--text);
+      padding: 12px 18px; border-radius: 12px; font-size: 13.5px; max-width: min(92vw, 520px);
+      box-shadow: 0 18px 50px rgba(0,0,0,.45); opacity: 0; pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease; z-index: 100; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部导航 -->
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" aria-label="ContextPack 首页">
+        <span class="brand-mark">CP</span>
+        <span>ContextPack <span class="muted" style="font-weight:500;font-size:12px">本地 AI 知识库清洗脱敏</span></span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#demo">演示</a>
+        <a href="#why">为什么不用开源</a>
+        <a href="#features">功能</a>
+        <a href="#pricing">早鸟预售</a>
+        <a href="#faq">常见问题</a>
+      </nav>
+      <button class="btn btn-primary btn-sm" data-pay>¥49 早鸟预售</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="tag"><span class="dot"></span> 限量 100 份 · 14 天交付 · 无理由全额退</span>
+          <h1>别再手动复制 PDF 了。<br />把 <span class="hl">120MB 杂乱资料</span>，<br />45 秒变成可投喂 AI 的<br /><span class="hl">干净脱敏知识库</span>。</h1>
+          <p class="lead">把合同、研报、招投标、Excel、PPT、网页批量变成一份干净的 <span class="mono">llms-full.txt</span>，直接投喂给 DeepSeek / Kimi / Cherry Studio / Dify / Obsidian。全程在你电脑本地完成，<strong>不上传云端</strong>，自动打码手机号、身份证、银行卡、邮箱、IP、API 密钥。</p>
+          <div class="hero-ctas">
+            <button class="btn btn-primary" data-pay>¥49 早鸟预售 · 限量 100 份</button>
+            <a class="btn btn-ghost" href="#demo">先看 45 秒演示 ↓</a>
+          </div>
+          <div class="hero-points">
+            <span>100% 本地运行</span>
+            <span>自动脱敏 6 类隐私</span>
+            <span>兼容 GBK / GB18030 乱码</span>
+            <span>支持 Mac &amp; Windows</span>
+            <span>一次买断，无订阅</span>
+          </div>
+        </div>
+
+        <div class="demo-card" aria-label="处理效果示意">
+          <div class="demo-head">
+            <span>ContextPack v0.1 · 本地引擎</span>
+            <span class="demo-dots"><i></i><i></i><i></i></span>
+          </div>
+          <div class="demo-body">
+            <div class="drop-zone">
+              <div class="drop-title">拖入杂乱资料（招投标 / 尽调 / 合同 / 财务表）</div>
+              <div class="file-row">
+                <span class="file-pill"><b>PDF</b> 采购合同.pdf</span>
+                <span class="file-pill"><b>DOCX</b> 尽调报告.docx</span>
+                <span class="file-pill"><b>XLSX</b> 财务测算表.xlsx</span>
+                <span class="file-pill"><b>XLS</b> 历史报价单.xls</span>
+                <span class="file-pill"><b>PPTX</b> 项目汇报.pptx</span>
+                <span class="file-pill"><b>GBK</b> 会议纪要.txt</span>
+                <span class="file-pill"><b>HTML</b> 公众号文章.html</span>
+                <span class="file-pill">… 共 36 个文件</span>
+              </div>
+            </div>
+            <div class="arrow-row">本地批量清洗 + 自动脱敏 + 智能分片</div>
+            <div class="stats-row">
+              <div class="stat"><div class="v">120MB → 1.1MB</div><div class="k">体积瘦身约 91%</div></div>
+              <div class="stat"><div class="v">128 处</div><div class="k">隐私自动打码</div></div>
+              <div class="stat"><div class="v">0 上传</div><div class="k">全程本地处理</div></div>
+            </div>
+            <div class="output-box">
+              <div class="out-file">✓ llms-full.txt（可直接投喂）</div>
+              <div><span class="cmt"># 来源：采购合同_2026.pdf</span></div>
+              <div>甲方联系人：赵六，手机：<span class="mask">[已脱敏_手机号]</span></div>
+              <div>身份证号：<span class="mask">[已脱敏_身份证号]</span>，邮箱：<span class="mask">[已脱敏_邮箱]</span></div>
+              <div>银行账号：<span class="mask">[已脱敏_银行卡]</span>，测试服：<span class="mask">[已脱敏_IP]</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 痛点 -->
+    <section id="pain">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">你可能正在经历</div>
+          <h2>不是 AI 不好用，是喂给它的资料太脏、太乱、太敏感</h2>
+          <p>真正花时间的从来不是提问，而是把散落在几十个文件里的内容整理成 AI 能吃的格式——还得担心把客户隐私一起传出去。</p>
+        </div>
+        <div class="grid-4">
+          <div class="card">
+            <div class="ico">📄</div>
+            <h3>复制粘贴到手软</h3>
+            <p>几十个 PDF、Word、Excel、PPT 格式各不相同，双栏 PDF 复制出来顺序全乱，表格变成一坨文字。</p>
+          </div>
+          <div class="card">
+            <div class="ico">🔒</div>
+            <h3>不敢上传在线工具</h3>
+            <p>合同、尽调、招投标、财务数据里有手机号、身份证、银行卡。在线转换网站和网页版 AI，你敢直接传吗？</p>
+          </div>
+          <div class="card">
+            <div class="ico">🧩</div>
+            <h3>乱码、WPS、加密文件</h3>
+            <p>Windows 导出的 GBK 文本打开全是乱码；WPS 导出的表格格式怪异；混进一份加密 PDF 整批任务直接报错。</p>
+          </div>
+          <div class="card">
+            <div class="ico">💸</div>
+            <h3>又费 Token 效果又差</h3>
+            <p>原始文件体积大、噪音多，直接投喂大模型上下文塞不下、检索命中率低，Token 费用还翻倍。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 演示 -->
+    <section id="demo" style="padding-top: 30px;">
+      <div class="wrap">
+        <div class="sec-head" style="margin-left:auto;margin-right:auto;text-align:center;">
+          <div class="kicker">45 秒看效果</div>
+          <h2>一镜到底：拖进去 36 个文件，出来一份干净的 llms-full.txt</h2>
+          <p>演示使用虚构的招投标 / 尽调资料（含手机号、身份证、银行卡、邮箱、IP、API 密钥），不包含任何真实客户数据。</p>
+        </div>
+        <div class="video-shell">
+          <div class="video-box" id="videoBox">
+            <div class="video-placeholder">
+              <button class="play-btn" type="button" aria-label="播放演示视频">▶</button>
+              <h3>45 秒实测演示视频</h3>
+              <p>录制完成后替换 <span class="mono">CONFIG.videoUrl</span> 即可自动播放</p>
+            </div>
+          </div>
+          <div class="video-note">可直接拖入 PDF / Word / Excel / PPT / TXT / Markdown / HTML / CSV / JSON / YAML / ZIP / EPUB / IPYNB</div>
+        </div>
+
+        <div class="ba" style="margin-top: 40px;">
+          <div class="ba-panel ba-before">
+            <div class="ba-head"><span>清洗前 · 原始资料</span><span>杂乱 · 敏感 · 体积大</span></div>
+            <div class="ba-body">
+              <div>甲方联系人：赵六，手机：13600136000</div>
+              <div>身份证号：11010519900307123X</div>
+              <div>邮箱：zhaoliu@huachen-mock.example.com</div>
+              <div>银行账号：6222020200000001234</div>
+              <div>测试环境：10.20.30.40</div>
+              <div>临时密钥：sk-xxxxxxxxxxxxxxxxxxxxxxxx</div>
+              <div class="dim">（散落在 PDF 第 1/2/3 页、Word 表格、Excel 备注、PPT 演讲者备注、GBK 文本里……）</div>
+            </div>
+          </div>
+          <div class="ba-panel ba-after">
+            <div class="ba-head"><span>清洗后 · llms-full.txt</span><span>干净 · 已脱敏 · 可投喂</span></div>
+            <div class="ba-body">
+              <div class="dim"># 来源：采购合同_2026.pdf</div>
+              <div>甲方联系人：赵六，手机：<span class="mask">[已脱敏_手机号]</span></div>
+              <div>身份证号：<span class="mask">[已脱敏_身份证号]</span></div>
+              <div>邮箱：<span class="mask">[已脱敏_邮箱]</span></div>
+              <div>银行账号：<span class="mask">[已脱敏_银行卡]</span></div>
+              <div>测试环境：<span class="mask">[已脱敏_IP]</span></div>
+              <div>临时密钥：<span class="mask">[已脱敏_密钥]</span></div>
+              <div class="dim">（按来源合并，可直接上传到 DeepSeek / Kimi / Dify / Cherry Studio / Obsidian）</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 为什么不用开源 -->
+    <section id="why">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">说点实在的</div>
+          <h2>GitHub 上确实有一堆开源项目，为什么还要买 ContextPack？</h2>
+          <p>我们底层也用了 MarkItDown、Crawl4AI、tiktoken 等开源组件（MIT / Apache-2.0）。你付的钱不是“代码钱”，而是把零件组装成拿来就能用、出了事有人管的成品钱。</p>
+        </div>
+        <div class="table-wrap">
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>对比项</th>
+                <th>GitHub 开源脚本</th>
+                <th>在线转换网站 / 网页版工具</th>
+                <th class="ours-col">ContextPack 桌面端</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>安装与上手</td>
+                <td class="no">自己配 Python / 依赖 / 环境变量，看开发者 README</td>
+                <td class="yes">打开网页即可</td>
+                <td class="ours-col ours">下载安装包，双击打开，拖拽即用</td>
+              </tr>
+              <tr>
+                <td>敏感文件隐私</td>
+                <td class="yes">本地运行</td>
+                <td class="no">必须上传到别人服务器</td>
+                <td class="ours-col ours">100% 本地运行，自动脱敏 6 类隐私</td>
+              </tr>
+              <tr>
+                <td>中文办公环境适配</td>
+                <td class="mid">取决于你选的项目和折腾程度</td>
+                <td class="mid">对 GBK、WPS 表格、加密 PDF 支持参差</td>
+                <td class="ours-col ours">内置 GBK/GB18030 解码、WPS 导出容错、单文件失败隔离</td>
+              </tr>
+              <tr>
+                <td>一整套工作流</td>
+                <td class="no">解析、脱敏、分片、合并要自己拼好几个项目</td>
+                <td class="mid">通常只能单文件转换</td>
+                <td class="ours-col ours">批量解析 + 脱敏 + 分片 + 合并 llms-full.txt 一步完成</td>
+              </tr>
+              <tr>
+                <td>杀软误报 / 系统兼容</td>
+                <td class="no">自己解决打包、签名、误报</td>
+                <td class="yes">不涉及本地安装</td>
+                <td class="ours-col ours">正式版代码签名 + 提交国内杀软白名单</td>
+              </tr>
+              <tr>
+                <td>售后与更新</td>
+                <td class="no">提 Issue 等社区，出问题自己改</td>
+                <td class="mid">客服响应有限，功能不按你需求改</td>
+                <td class="ours-col ours">微信用户群直接反馈，持续适配中文文档与国内 AI 工具</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 使用步骤 -->
+    <section style="padding-top: 20px;">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">怎么用</div>
+          <h2>三步，把资料变成能直接投喂 AI 的知识库</h2>
+        </div>
+        <div class="grid-3 steps">
+          <div class="card step">
+            <h3>把文件拖进来</h3>
+            <p>支持批量拖入 PDF、Word、Excel、PPT、TXT、Markdown、HTML 等，也可以粘贴网页链接。</p>
+          </div>
+          <div class="card step">
+            <h3>勾选「隐私脱敏」并选择分片</h3>
+            <p>自动识别并替换手机号、身份证、银行卡、邮箱、IP、API 密钥；按 4,000 / 8,000 / 32,000 Token 或整包输出。</p>
+          </div>
+          <div class="card step">
+            <h3>下载结果，投喂 AI</h3>
+            <p>得到一份干净的 llms-full.txt 或分片文件，直接上传 DeepSeek、Kimi、Cherry Studio、Dify、Obsidian 等。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 功能 -->
+    <section id="features" style="padding-top: 20px;">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">核心能力</div>
+          <h2>专为中文办公文档和国内 AI 工作流设计</h2>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <div class="ico">📚</div>
+            <h3>多格式批量解析</h3>
+            <p>PDF、Word（.docx）、Excel（.xlsx / .xls）、PPT（.pptx）、TXT、Markdown、HTML、CSV、JSON、YAML、代码文件、ZIP、EPUB、IPYNB，本地批量转成 Markdown。</p>
+          </div>
+          <div class="card">
+            <div class="ico">🛡️</div>
+            <h3>中文隐私自动脱敏</h3>
+            <p>本地正则识别并替换 11 位手机号、18 位身份证、银行卡号、邮箱、IPv4、API 密钥（sk- / AKIA 等），显示每类脱敏数量。</p>
+          </div>
+          <div class="card">
+            <div class="ico">🔤</div>
+            <h3>中文编码不乱码</h3>
+            <p>自动识别 UTF-8、UTF-8 BOM、GB18030、GBK 等编码，Windows / WPS 导出的文本也能正常读取。</p>
+          </div>
+          <div class="card">
+            <div class="ico">✂️</div>
+            <h3>按 Token 智能分片</h3>
+            <p>使用 tiktoken 精确统计 Token，按段落边界切分，适配 Dify、Cherry Studio、长上下文模型等不同上限。</p>
+          </div>
+          <div class="card">
+            <div class="ico">🌐</div>
+            <h3>网页正文抓取</h3>
+            <p>粘贴网址即可抓取文章正文并清洗成 Markdown，后续 Pro 版将优化微信公众号、知乎、飞书文档。</p>
+          </div>
+          <div class="card">
+            <div class="ico">🧯</div>
+            <h3>单文件容错隔离</h3>
+            <p>空文件、加密 PDF、纯图片扫描件只会跳过并提示原因，不中断整批任务；正式版继续适配 WPS 导出表格等真实坏文件。</p>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;border-style:dashed;">
+          <h3>🚧 后续版本路线（已购买早鸟用户享老用户抵扣升级）</h3>
+          <p><strong>v1.1 Pro</strong>：IBM Docling（MIT）本地 OCR 与复杂财报表格识别、文件夹自动监听同步到 Obsidian / 思源笔记 / Cherry Studio、自定义脱敏词库（公司名 / 人名 / 项目代号）、微信公众号 / 知乎 / 飞书文档抓取优化。<strong>v2.0</strong>：团队离线授权、CLI 命令行与团队脱敏模板。</p>
+          <p style="margin-top:8px;"><strong>明确不做</strong>：云端文件存储、内置 AI 对话客户端、手机号注册登录。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 适用场景 -->
+    <section style="padding-top: 0;">
+      <div class="wrap">
+        <div class="card" style="padding: 26px;">
+          <div class="kicker">适用人群</div>
+          <h3 style="font-size: 22px; margin: 6px 0 8px;">如果你的资料不能上云，又想用 AI 提高效率</h3>
+          <p>尤其适合需要处理大量敏感文档、且单位时间价值高的用户：</p>
+          <div class="chips">
+            <span class="chip">招投标 / 标书分析</span>
+            <span class="chip">律所尽调 / 合同审查</span>
+            <span class="chip">审计底稿整理</span>
+            <span class="chip">咨询 / 金融投研</span>
+            <span class="chip">企业法务 / 财务</span>
+            <span class="chip">个人知识库 / Obsidian</span>
+            <span class="chip">本地 DeepSeek / Kimi / Dify 用户</span>
+            <span class="chip">Cherry Studio 用户</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 价格 -->
+    <section id="pricing">
+      <div class="wrap">
+        <div class="sec-head" style="margin-left:auto;margin-right:auto;text-align:center;">
+          <div class="kicker">早鸟预售</div>
+          <h2>¥49 买断，限量 100 份</h2>
+          <p>用一顿饭的钱，换一个不用上传云端、自动脱敏的本地 AI 资料清洗工作流。14 天内交付桌面端，不满意无理由全额退款。</p>
+        </div>
+
+        <div class="pricing">
+          <div class="price-card featured">
+            <span class="ribbon">限量 100 份</span>
+            <div class="plan-name">早鸟预售版 · 一次买断</div>
+            <div class="price"><span class="num">¥49</span><span class="unit">/ 永久</span></div>
+            <div class="price-sub"><del>正式版 ¥99</del> 14 天内交付 v1.0 桌面端安装包</div>
+            <ul class="feat-list">
+              <li>Mac / Windows 桌面端正式安装包（Tauri + 本地 Python 引擎）</li>
+              <li>批量清洗 + 中文隐私脱敏 + Token 分片 + 网页抓取</li>
+              <li>支持 PDF / Word / Excel / PPT / TXT / Markdown / HTML 等</li>
+              <li>离线卡密激活，无需手机号注册登录</li>
+              <li>拉入早期用户微信群，48 小时内响应坏文件问题</li>
+              <li>后续 Pro 版可享老用户全额抵扣补差升级</li>
+            </ul>
+            <button class="btn btn-primary btn-block" data-pay>立即预订 ¥49（限量 100 份）</button>
+            <div class="price-foot">支持面包多 / 微信 / 支付宝<br />14 天交付 · 无理由全额退款</div>
+          </div>
+
+          <div class="price-card soon">
+            <div class="plan-name">个人正式版 Personal</div>
+            <div class="price"><span class="num">¥99</span><span class="unit">/ 永久</span></div>
+            <div class="price-sub">预售交付后恢复原价</div>
+            <ul class="feat-list">
+              <li>早鸟售罄或正式交付后恢复 ¥99</li>
+              <li>包含 v1.0 全部能力</li>
+              <li>一次买断，无订阅费</li>
+              <li>本地运行，文件不上传</li>
+            </ul>
+            <button class="btn btn-ghost btn-block" data-pay-coming>交付后开放</button>
+            <div class="price-foot">现在预订早鸟版更划算</div>
+          </div>
+
+          <div class="price-card soon">
+            <div class="plan-name">专业版 Pro / 团队版</div>
+            <div class="price"><span class="num">¥199</span><span class="unit">起</span></div>
+            <div class="price-sub">后续版本规划中</div>
+            <ul class="feat-list">
+              <li>Pro：扫描件 OCR、复杂财报表格、文件夹监听、自定义词库</li>
+              <li>Team 5 席位（预计 ¥699）：离线授权 + 团队模板 + 数电发票</li>
+              <li>面向律所、审计、招投标代理、咨询、投研小团队</li>
+              <li>早鸟老用户支持全额抵扣升级</li>
+            </ul>
+            <button class="btn btn-ghost btn-block" data-pay-coming>规划中，欢迎进群提需求</button>
+            <div class="price-foot">具体价格与日期以正式发布为准</div>
+          </div>
+        </div>
+
+        <div class="guarantee" style="margin-top: 16px;">
+          <div class="g-item"><b>14 天交付</b><span>预售结束后 14 天内交付 v1.0 桌面端安装包</span></div>
+          <div class="g-item"><b>无理由全额退</b><span>交付后不满意？随时联系全额退款，不问原因</span></div>
+          <div class="g-item"><b>100% 本地运行</b><span>清洗、脱敏、分片全部在你电脑完成，不上传文件</span></div>
+          <div class="g-item"><b>微信用户群</b><span>下单即拉群，直接反馈需求与坏文件，48 小时修复</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" style="padding-top: 30px;">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="kicker">常见问题</div>
+          <h2>买之前你可能想问</h2>
+        </div>
+        <div class="faq">
+          <details class="faq-item" open>
+            <summary>GitHub 上不是有一堆开源项目吗？为什么还要花钱买？</summary>
+            <div class="answer">
+              <p>是的，我们底层也用了 MarkItDown、Crawl4AI、tiktoken 等 MIT / Apache-2.0 开源组件。但开源项目是“零件”：需要自己配 Python、装依赖、处理版本冲突、解决中文乱码和 WPS 表格问题，出问题自己改代码。</p>
+              <p>ContextPack 卖的是“拿来就能用的成品”：双击安装、拖拽操作、自动脱敏、中文办公适配、杀软不误报、持续更新和微信售后。你省下的是折腾时间，而不是买几行开源代码。</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>我的文件真的不会上传吗？</summary>
+            <div class="answer">
+              <p>是的。v1.0 的解析、清洗、脱敏、分片 100% 在你电脑本地完成，不需要注册账号，也不依赖云端服务器。除了你主动填写的网页抓取地址，文件内容不会离开本机。</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>支持哪些文件格式？</summary>
+            <div class="answer">
+              <p>v1.0 支持：PDF、Word（.docx）、Excel（.xlsx / .xls）、PPT（.pptx）、TXT、Markdown、HTML、CSV、JSON、YAML、Python / JS / TS 代码文件、ZIP、EPUB、Jupyter Notebook（.ipynb），以及网页链接抓取。中文编码支持 UTF-8、GBK、GB18030。</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>扫描件 PDF、加密 PDF、WPS 导出的表格能处理吗？</summary>
+            <div class="answer">
+              <p>加密 PDF 会提示先解除密码后重试；纯图片扫描件与复杂表格会在 v1.1 Pro 版通过本地 Docling OCR 支持。v1.0 遇到坏文件会单独跳过并说明原因，不会中断整批任务；WPS 导出的真实坏文件我们会收集并在 48 小时内修复。</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>产出的文件能直接给哪些 AI 工具用？</summary>
+            <div class="answer">
+              <p>输出标准 Markdown 文件（<span class="mono">llms-full.txt</span>）及按 Token 切分的分片，可直接上传到 DeepSeek、Kimi、Cherry Studio、Dify、Obsidian、思源笔记等支持 Markdown / 文本的知识库或对话工具。</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>支持 Mac 还是 Windows？怎么激活？</summary>
+            <div class="answer">
+              <p>同时支持 macOS 和 Windows。采用离线卡密激活，面包多自动发卡，不需要手机号注册登录，30 天离线缓存。</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>怎么付款？什么时候交付？不满意能退吗？</summary>
+            <div class="answer">
+              <p>通过面包多 / 爱发电商品页下单（支持微信 / 支付宝），¥49 为早鸟预售限量 100 份。预计预售结束后 14 天内交付 v1.0 桌面端安装包。交付后如不满意，可无理由全额退款；下单后订单页会引导你加入早期用户微信群。</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>能开发票吗？</summary>
+            <div class="answer">
+              <p>早鸟阶段为个人版，可提供支付凭证；后续小团队离线版（Team 5 席位）面向律所、审计、招投标、咨询等团队，将支持正规数电发票。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部 CTA -->
+    <section style="padding-top: 10px; padding-bottom: 80px;">
+      <div class="wrap">
+        <div class="cta-band">
+          <span class="tag"><span class="dot"></span> 剩余名额以商品页为准</span>
+          <h2 style="margin-top:14px;">把整理资料的时间，还给真正重要的事</h2>
+          <p>¥49 早鸟价限量 100 份，14 天交付，无理由全额退款。现在就锁定名额，加入早期用户群一起把它打磨成中文用户最好用的本地 AI 知识库清洗工具。</p>
+          <button class="btn btn-primary" data-pay>¥49 早鸟预售 · 立即预订</button>
+          <div class="cta-meta">
+            <span>一次买断</span>
+            <span>Mac &amp; Windows</span>
+            <span>文件不上传</span>
+            <span>14 天无理由退款</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <div>© 2026 ContextPack · 本地 AI 知识库批量清洗与脱敏工具</div>
+      <div>当前页面为预售页 · 演示数据均为虚构 · 正式交付以 v1.0 桌面端为准</div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ============================================================
+    // 上线前只需要修改这里的配置：
+    // 1. paymentUrl: 面包多 / 爱发电 ¥49 早鸟商品链接
+    // 2. videoUrl:   45 秒演示视频地址（留空则显示占位）
+    // 3. wechatId:   客服 / 加群微信号（可选）
+    // ============================================================
+    const CONFIG = {
+      paymentUrl: "PAYMENT_LINK_PLACEHOLDER",
+      videoUrl: "",
+      wechatId: "WECHAT_ID_PLACEHOLDER",
+      paymentNote: "开通后在此处填入面包多 / 爱发电商品链接"
+    };
+
+    const toast = document.getElementById("toast");
+    let toastTimer = null;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+    }
+
+    document.querySelectorAll("[data-pay]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!CONFIG.paymentUrl || CONFIG.paymentUrl.includes("PLACEHOLDER")) {
+          showToast("支付链接待配置：" + CONFIG.paymentNote + "（请修改 landing/index.html 中的 CONFIG.paymentUrl）");
+          return;
+        }
+        window.open(CONFIG.paymentUrl, "_blank", "noopener,noreferrer");
+      });
+    });
+
+    document.querySelectorAll("[data-pay-coming]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        showToast("该版本尚未开放购买。当前可先预订 ¥49 早鸟版，老用户后续可全额抵扣升级。");
+      });
+    });
+
+    function mountVideo() {
+      if (!CONFIG.videoUrl) return;
+      const box = document.getElementById("videoBox");
+      box.innerHTML =
+        '<video controls playsinline preload="metadata" src="' + CONFIG.videoUrl + '"></video>';
+    }
+    mountVideo();
+  </script>
+</body>
+</html>

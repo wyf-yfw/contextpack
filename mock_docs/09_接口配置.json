@@ -1,0 +1,29 @@
+{
+  "service": "huachen-knowledge-gateway",
+  "env": "staging",
+  "owner": {
+    "name": "张三",
+    "phone": "13800138000",
+    "email": "zhang.san@huachen-mock.example.com"
+  },
+  "endpoints": {
+    "gateway": "http://10.20.30.40:8080/api/v1",
+    "admin": "http://192.168.10.25:9000/admin",
+    "webhook": "http://192.168.10.25:8080/hooks/kb-sync"
+  },
+  "credentials": {
+    "deepseek_api_key": "sk-jsonMockKey1234567890abcdefgh",
+    "backup_cloud_key": "AKIAIOSFODNN7EXAMPLE"
+  },
+  "database": {
+    "host": "10.20.30.40",
+    "port": 5432,
+    "name": "knowledge_mock"
+  },
+  "features": [
+    "batch-clean",
+    "pii-redact",
+    "chunking",
+    "url-crawl"
+  ]
+}

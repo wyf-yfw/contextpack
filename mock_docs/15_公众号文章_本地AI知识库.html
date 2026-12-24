@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>别再手动复制 PDF 了：本地 AI 知识库清洗实战</title>
+</head>
+<body>
+  <article>
+    <h1>别再手动复制 PDF 了：本地 AI 知识库清洗实战</h1>
+    <p>作者：陈晨　发布时间：2026-03-10（示例文章）</p>
+    <p>很多朋友在给 DeepSeek、Kimi 或 Cherry Studio 投喂资料时，都会遇到同一个问题：几十个 PDF、Word、Excel 堆在一起，复制粘贴要花一整天，还会把手机号、身份证号、合同金额一起传给模型。</p>
+    <h2>常见的三个坑</h2>
+    <ul>
+      <li>格式不统一：PDF 双栏、Word 表格、PPT 备注难以合并；</li>
+      <li>编码乱码：Windows 导出的 GBK 文本打开就是乱码；</li>
+      <li>隐私泄露：合同和尽调报告里的手机号、银行卡号直接暴露。</li>
+    </ul>
+    <blockquote>更好的做法是：先在本机完成批量清洗、脱敏和分片，再把干净的 Markdown 投喂给模型。</blockquote>
+    <h2>实操步骤</h2>
+    <ol>
+      <li>把杂乱资料拖进本地工具；</li>
+      <li>开启隐私脱敏，选择 4,000 Token 分片；</li>
+      <li>导出 <code>llms-full.txt</code>，直接上传到知识库。</li>
+    </ol>
+    <p>示例演示中，内部测试环境地址为 192.168.10.25，接口负责人邮箱 ops@huachen-mock.example.com，临时邮箱通知手机 13300133000。</p>
+    <p>如需交流，可以联系作者陈晨：手机 13300133000，邮箱 chen.chen@yunfan-mock.example.com。</p>
+  </article>
+</body>
+</html>

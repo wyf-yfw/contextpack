@@ -1,0 +1,25 @@
+# ContextPack mock 部署配置（示例数据）
+app:
+  name: contextpack-mock
+  env: staging
+  admin_contact: 张三
+  admin_phone: "13800138000"
+  admin_email: ops@huachen-mock.example.com
+
+database:
+  host: 10.20.30.40
+  port: 5432
+  name: knowledge_mock
+  user: kb_admin
+
+api_keys:
+  deepseek: sk-yamlMockKey1234567890abcdefgh
+  backup_cloud: AKIAIOSFODNN7EXAMPLE
+
+webhook:
+  url: http://192.168.10.25:8080/hooks/kb-sync
+  timeout_seconds: 15
+
+logs:
+  level: info
+  retention_days: 30

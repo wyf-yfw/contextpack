@@ -1,0 +1,32 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets / local data
+.secrets/
+
+# Build outputs
+build/
+dist/
+*.spec
+*.dmg
+*.exe
+
+# Node / Tauri
+node_modules/
+src-tauri/target/
+src-tauri/binaries/contextpack-sidecar-*
+
+# OS
+.DS_Store
+
+# Build cache
+.build_cache/
+
+# Internal strategy docs & generated license keys (keep local)
+docs/voyager/
+docs/ROADMAP.md
+docs/PHASE1_LAUNCH_KIT.md
+earlybird_keys*.txt
+
